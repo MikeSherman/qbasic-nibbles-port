@@ -1,0 +1,42 @@
+name: Verdict
+
+# ADR 0010: a PR needs reviews/<pr>.md with `verdict: pass`, bound to the PR's own change (docs/verify-agent.md).
+# The trigger has no `branches:` filter, so a PR into a lower branch of a stack is checked too.
+# Red on a PR until its review file is added. Not a required check until the owner adds it to the ruleset.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verdict-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verdict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Full history: the check reads the merge base and the reviewed sha.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: The review file binds the PR's own change
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Run the check as it is on the base branch, so a PR cannot weaken it in its own diff.
+          # Only the PR that adds the script has no base copy and uses its own.
+          if git cat-file -e "$BASE:tools/verdict.mjs" 2>/dev/null; then
+            git show "$BASE:tools/verdict.mjs" > "$RUNNER_TEMP/verdict.mjs"
+          else
+            cp tools/verdict.mjs "$RUNNER_TEMP/verdict.mjs"
+          fi
+          node "$RUNNER_TEMP/verdict.mjs" "$PR" "$BASE" "$HEAD"
