@@ -88,6 +88,7 @@ scripts/publish-gate-check.sh
 | `oracle/` | Tools that run the real game in DOSBox-X. Self-contained, with [its own README](oracle/README.md) |
 | `docs/dos/` | The DOSBox-X profile and why each key is set |
 | `docs/decisions/` | Decision records 0001 to 0020 |
+| `docs/source-notes.md` | Facts about `NIBBLES.BAS` with line numbers, each checked ([source notes](docs/source-notes.md)) |
 | `docs/agents/`, `AGENTS.md` | Rules for AI agents working here |
 | `tools/` | Node tools and guard tests (Microsoft-file check, fixture guard, determinism lint) |
 | `.github/` | Workflows, issue and PR templates, Dependabot config |
