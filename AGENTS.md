@@ -47,6 +47,7 @@ Read the file for the area you touch before you change it.
 - [TypeScript conventions](docs/agents/typescript-conventions.md): determinism rules, pins.
 - [CI](docs/agents/ci.md): what the merge gate is.
 - [Docs and change log](docs/agents/docs-and-changelog.md): what every PR checks.
+- [Dependabot run and release skill](.kiro/skills/dependabot-release/SKILL.md): review the Dependabot PRs, merge them in order, prepare a release.
 - [How it was built](docs/how-it-was-built.md): who decided, what agents did, what is not verified.
 - [Decisions](docs/decisions/README.md): one record per real choice.
 
