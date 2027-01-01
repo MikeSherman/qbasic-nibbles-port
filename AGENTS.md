@@ -37,6 +37,7 @@ Agents run these before every PR. Node is the version in `.nvmrc`.
 - Run `scripts/publish-gate-check.sh` before every push. CI runs it too. The pre-push hook runs it after `scripts/install-hooks.sh`.
 - Assign an issue or PR to the person who opens it, when you make it: `gh issue create --assignee @me`, `gh pr create --assignee @me`. An agent working for the owner runs as the owner, so `@me` is the owner. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
 - Name another repository as a Markdown link, for example [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), and link the file or PR when the text names one. Code and commands stay as code.
+- Name a doc file or an ADR as a Markdown link too, in every doc, issue and PR body. Use the full GitHub URL in issues and PR bodies.
 - Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven). Until then, ask the owner before you merge. See "Verify cycle" below. Only the owner cuts a release or changes the licence or repository settings.
 
 ## More instructions, by topic
@@ -71,9 +72,11 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 | Code scanning finds no new alert | CodeQL, in the `main` ruleset |
 | PR only, squash only, linear history, branch up to date | The `main` ruleset |
 | The `verdict` and `oracle` jobs | Planned: `verdict` B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)), `oracle` B3 ([#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)). Not required yet |
+| A stack is merged lower PR first, and never into a lower branch | Nothing. A written rule ([stacked PRs](docs/agents/git-workflow.md#stacked-prs)). The `main` ruleset covers `main` only, and a second ruleset for all branches is not planned |
 | Owner-only paths (below) are not merged by an agent | Nothing. A written rule. The ruleset has no code-owner review. Revisit at B2 |
 | Issues and PRs are assigned to whoever opens them | Nothing for items made with `gh`. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]` |
-| Another repository is named as a link | Nothing |
+| Another repository, a doc file or an ADR is named as a link | Nothing |
+| A PR is a draft until it can merge | Nothing. A written rule ([git workflow](docs/agents/git-workflow.md#issue-branch-pr-squash-merge)) |
 | Test first | Nothing (the PR says the new test failed before the fix) |
 | Agent-shaped commits carry `Assisted-by: <tool>:<model-id>` (or `<tool>:auto`) | A warning from `scripts/publish-gate-check.sh` for a malformed line (`git log --grep Assisted-by`) |
 | README and change log checked | Nothing (PR template tick-box) |
@@ -97,6 +100,7 @@ folder and no `oracle` job. Until build item B2 ([#5](https://github.com/MikeShe
 2. The verify agent ([ADR 0010](docs/decisions/0010-verify-agent-gate.md), B2) is a fresh agent run that did not write the PR, on another model family where one is reachable. It checks out the PR head sha, runs the tests and a scripted game, and reviews the diff against the ADRs, this file and the publish gate. It writes `reviews/<pr>.md`: line 1 `verdict: pass` or `verdict: fail`, the reviewed sha, the raw output.
 3. The QA agent ([ADR 0017](docs/decisions/0017-qa-agent-called-by-the-verify-agent.md), B3b, [#13](https://github.com/MikeSherman/qbasic-nibbles-port/issues/13)) runs only for a PR that touches `src/sim`, `src/render`, `src/ui`, input, sound, the oracle patch or fixtures. It is another fresh run. It plays 2 to 3 new seeded games against fresh oracle frames and writes `reviews/<pr>-qa.md` (line 1 `qa: pass` or `qa: fail`). It needs the `oracle` job (B3). A QA fail makes the verdict `fail`.
 4. The CI job `verdict` fails when the review file is missing, is not `pass`, or names an old sha. From B3b it also fails when QA is needed and missing.
-5. Merge: see "Repo-only rules". An agent may squash-merge only after `verdict` is a required check, and never a PR on an owner-only path.
+5. A PR that falls behind `main` (and so every upper PR of a stack after the lower one merges) needs a merge of `main`. That merge changes files outside `reviews/`. The `verdict` job (design, not built) compares the PR's own change against the merge base, not the commit list, so a clean merge of `main` keeps a pass. An edit hidden in that merge does not. B2 has two fixtures for this: a clean merge (green) and a merge that hides an edit (red).
+6. Merge: see "Repo-only rules". An agent may squash-merge only after `verdict` is a required check, and never a PR on an owner-only path.
 
 `docs/verify-agent.md` (B2) and `docs/qa-agent.md` (B3b) will hold the full steps. They do not exist yet.

@@ -26,6 +26,8 @@ Required in the `main` ruleset: `check`, `browser`, `secrets-scan`, `publish-gat
 scanning. Planned: `verdict` (build item B2) and `oracle` (B3). The owner adds each to the ruleset after it has passed
 on a dry run. Until `verdict` is required, agents do not merge ([Verify cycle](../../AGENTS.md#verify-cycle-planned-not-live)).
 
+The ruleset covers the default branch only. A PR into another branch (the lower branch of a stack) has no required check there. Its workflows still run, so keep `pull_request` without a `branches:` filter in every workflow, `verdict` and `oracle` included. The `oracle` role's trust policy matches the `pull_request` subject of this repository and names no base branch. No second ruleset for all branches is planned.
+
 A fork PR gets no AWS access, so `oracle` is skipped for it, and a skipped `oracle` counts as not passed until a
 maintainer reruns it ([ADR 0018](../decisions/0018-real-oracle-in-ci-from-s3.md)). QA needs `oracle` (ADR 0017).
 

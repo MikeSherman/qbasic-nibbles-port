@@ -7,7 +7,7 @@ For AI coding agents. Part of [`AGENTS.md`](../../AGENTS.md). A repo may overrid
 1. `git fetch origin`. Check `git status -sb` and `git worktree list`. Do not trust the checkout's branch.
 2. If the checkout is dirty or on an old branch, use a new worktree off `origin/<default branch>`.
 3. Read `git log origin/<default branch> --oneline -15` and the open PRs. See what has landed and what is in flight.
-4. Pick work from the open issues. Skip an issue that already has an open PR, or where someone has said they will do it.
+4. Pick work from the open issues. Pick an issue that has no open PR and no open sub-issue, and where nobody has said they will do it.
 5. Run the install and check commands from `AGENTS.md`.
 
 If a command hangs for more than 30 seconds, stop and say so. Do not run it again.
@@ -16,13 +16,45 @@ Write only to this repository. Treat every other repository as read-only.
 
 ## Issue, branch, PR, squash merge
 
-- Open or link an issue first. One PR closes one issue.
+- Open or link an issue first. One PR closes one issue. One exception: the seeded bad PR of build item B4b ([#14](https://github.com/MikeSherman/qbasic-nibbles-port/issues/14)) is opened as a draft and closed without a merge. A separate small PR records the result and carries `Closes #14`.
 - Assign every issue and PR to the person who opens it, when you make it: `gh issue create --assignee @me`, `gh pr create --assignee @me`. An agent working for the owner runs as the owner, so `@me` is the owner. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
 - Work on a feature branch. Open a PR. Squash-merge it. No other merge method.
+- Open every PR as a draft: `gh pr create --draft --assignee @me`. Mark it ready (`gh pr ready <n>`) only when it can be merged: every required check is green and, once `verdict` is live, `reviews/<pr>.md` says `verdict: pass` for the head (and `qa: pass` where [QA](../decisions/0017-qa-agent-called-by-the-verify-agent.md) applies). Before `verdict` is live, mark it ready once the checks are green. An upper PR of a stack stays a draft until the lower PR is merged.
 - Never push to the default branch, not even for docs.
 - Before you open the PR, run the checks in [CI](ci.md) and the docs check in [docs and change log](docs-and-changelog.md).
 - The PR text says what it fixes, in plain words. Use no internal task labels or private paths.
 - Use the PR template in `.github/pull_request_template.md`. Keep a PR to one change.
+
+## Sub-issues
+
+- Split an issue into sub-issues when its work needs more than one PR or more than about a day. Split only an existing issue. Do not open new top-level work.
+- Create each with `gh issue create --parent <n> --assignee @me`. Order them with `gh issue edit <n> --add-blocked-by <m>`.
+- Each sub-issue is closed by one PR. Never put the parent in `Closes`. Close the parent by hand when its last sub-issue is closed.
+- List the split in the parent's body and keep the plan's order. Do not split an issue the owner marked "keep whole".
+- Keep the parent and its sub-issues on the same milestone by hand. GitHub does not copy it.
+
+## Stacked PRs
+
+Stack only when the second change needs the first and cannot wait for its merge. Until `verdict` is a required check, stack only when the owner asks.
+
+- At most two PRs deep. Each PR has its own issue (a sub-issue, when the issue was split) and uses the PR template. Give its base in the template.
+- The lower PR targets `main`. The upper PR targets the lower PR's branch, and is cut from it.
+- Merge the lower PR first. Never merge an upper PR into a lower branch. The `main` ruleset does not cover that branch, so nothing checks it.
+- Put `Closes #<issue>` in each PR body, never in a commit message. GitHub ignores the keyword while the PR targets a branch other than `main`, so it counts once the PR targets `main`.
+- Before the lower PR merges, retarget the upper PR to `main`: `gh pr edit <upper> --base main`. Only then merge the lower PR. Keep the upper PR a draft until the lower PR has merged and its checks are green again.
+- Do not merge the lower PR while the upper PR still targets the lower branch. The merge deletes the lower branch, and a deleted base branch closes the upper PR. A closed PR cannot be reopened or given a new base. The dry run showed this. The repository deletes merged branches on its own (`delete_branch_on_merge` is on) and the merge command in the dry run also passed `--delete-branch`, so the run does not show which of the two closed it. Either one does.
+- After the lower PR is squash-merged, merge `main` into the upper branch (`gh pr update-branch <n>`, or `git merge origin/main`, never a rebase). The squash holds the lower PR's change as one new commit, so a file that both sides added gives an add/add conflict. Resolve it by keeping the upper branch's version, which holds both changes, then commit the merge. Wait for every required check. Get a new verdict for the new head. Then mark the PR ready.
+- Never rebase. Never force-push. The usual stack repair needs both, so use the merge of `main` above.
+
+### What a dry run showed
+
+A docs-only stack of two PRs was run on 2027-01-01. The lower PR was squash-merged with its branch deleted.
+
+- CI runs on a draft PR, and on a PR whose base is not `main`. Marking a draft ready did not start a new run.
+- GitHub ignores `Closes #N` in a PR body while the PR does not target `main`. The link showed on the lower PR and not on the upper one.
+- The upper PR was closed, not retargeted, when its base branch was deleted. It could not be reopened or re-based.
+- Merging `main` into the upper branch gave an add/add conflict, as above.
+- Not tested: whether retargeting to `main` before the lower merge keeps the upper PR open, and whether CI reruns after that merge of `main`.
 
 ## Branch names
 
