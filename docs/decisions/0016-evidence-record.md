@@ -13,4 +13,5 @@ A reader should see who decided what and what is not verified.
 
 ## Consequences
 
-See the decision text for the limits.
+- Good: A reader can see who decided what and what is not verified.
+- Bad: The record is prose that can go stale. The per-PR review files do not exist until the verify gate does.

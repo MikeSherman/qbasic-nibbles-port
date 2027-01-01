@@ -7,8 +7,8 @@ pixel crops.
 
 - Never change a fixture, a hash or a gate test to make a gate pass. Find the cause.
 - If the original really differs from what the fixture says, change the gate in its own PR and add the label
-  `fixture-change`. The CI job `Fixture guard` fails a PR that touches a gate file without the label
-  (`tools/check-fixture-change.mjs`).
+  `fixture-change`. The CI job `fixture-guard` fails a PR that touches a gate file without the label
+  (`tools/check-fixture-change.mjs`). Gate files are `fixtures/`, `oracle/fixtures/`, `src/**/__fixtures__/` and `*-gate.test.ts`. None exist yet.
 - Fixtures hold hashes, small crops and key scripts. They never hold a Microsoft file, a copy of its bytes or a
   raw dump of the game source ([ADR 0009](../decisions/0009-source-and-assets.md)). `tools/microsoft-files.test.ts`
   fails when one is tracked.

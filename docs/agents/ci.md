@@ -22,14 +22,21 @@ For AI coding agents. Part of [`AGENTS.md`](../../AGENTS.md). A repo may overrid
 
 ## Required checks
 
-Required (set by the owner in the ruleset): `check`, `browser`, `secrets-scan`, `publish-gate`. `Fixture guard` runs on
-every PR and is required once it has run clean. The jobs `oracle` and `verdict` are added by later build items and become
-required when they exist (a skipped `oracle` on a fork PR counts as not passed, [ADR 0018](../decisions/0018-real-oracle-in-ci-from-s3.md)).
+Required in the `main` ruleset: `check`, `browser`, `secrets-scan`, `publish-gate`, `fixture-guard`, and CodeQL code
+scanning. Planned: `verdict` (build item B2) and `oracle` (B3). The owner adds each to the ruleset after it has passed
+on a dry run. Until `verdict` is required, agents do not merge ([Verify cycle](../../AGENTS.md#verify-cycle-planned-not-live)).
+
+A fork PR gets no AWS access, so `oracle` is skipped for it, and a skipped `oracle` counts as not passed until a
+maintainer reruns it ([ADR 0018](../decisions/0018-real-oracle-in-ci-from-s3.md)). QA needs `oracle` (ADR 0017).
 
 | Job | Workflow | Runs |
 |---|---|---|
 | `check` | `ci.yml` | `npm ci`, `npm run check` (typecheck, lint, unit tests), `npm run build` |
 | `browser` | `ci.yml` | Playwright in the pinned image on Chromium, Firefox and WebKit against the built page |
-| `secrets-scan` | `secrets-scan.yml` | TruffleHog over the commits |
+| `secrets-scan` | `secrets-scan.yml` | [TruffleHog](https://github.com/trufflesecurity/trufflehog) over the commits |
 | `publish-gate` | `publish-gate.yml` | `scripts/publish-gate-check.sh` and its own test |
 | `fixture-guard` | `fixture-guard.yml` | Fails a PR that changes a parity-gate file without the `fixture-change` label |
+| `CodeQL` | default setup in GitHub | Code scanning (required by the ruleset) |
+| `Scorecard` | `scorecard.yml` | Supply-chain score. Not required |
+| `Release` | `release.yml` | Checks a bare semver tag, attests, opens a draft release. Not required. It has not run yet |
+| Dependabot | `.github/dependabot.yml` | Weekly update PRs for npm and GitHub Actions. They run the same checks |

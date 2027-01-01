@@ -13,4 +13,5 @@ The game is a function of (settings, key script, RND state) per tick. The oracle
 
 ## Consequences
 
-See the decision text for the limits.
+- Good: Ticks are compared, never time, so the check does not flake on host speed.
+- Bad: Wall-clock speed is not checked. The patched delay loop means the oracle runs a changed copy of the source, with one unpatched smoke run as a guard.

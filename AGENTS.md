@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents working in this repository. Humans: see `CONTRIBUTING.md` if the repo has one.
+Instructions for AI coding agents working in this repository. Humans: see `CONTRIBUTING.md`.
 
 This file holds the default way to work here. A repo may override any default: if a line in this
 repo's own docs says otherwise, the repo wins. Add repo-only rules in a section below, or in a
@@ -35,7 +35,9 @@ Agents run these before every PR. Node is the version in `.nvmrc`.
 - CI is the merge gate. Merge only on green.
 - Check the README and the change log in every PR. Update them or say "unchanged".
 - Run `scripts/publish-gate-check.sh` before every push. CI runs it too. The pre-push hook runs it after `scripts/install-hooks.sh`.
-- Ask the owner before you merge, until the verify gate (build item B2) is live. After that, see "Repo-only rules". Only the owner cuts a release or changes the licence or repository settings.
+- Assign an issue or PR to the person who opens it, when you make it: `gh issue create --assignee @me`, `gh pr create --assignee @me`. An agent working for the owner runs as the owner, so `@me` is the owner. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
+- Name another repository as a Markdown link, for example [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), and link the file or PR when the text names one. Code and commands stay as code.
+- Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven). Until then, ask the owner before you merge. See "Verify cycle" below. Only the owner cuts a release or changes the licence or repository settings.
 
 ## More instructions, by topic
 
@@ -57,28 +59,44 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 
 | Rule | What turns red |
 |---|---|
-| No secrets in files or history | `Secrets scan` workflow |
-| No private paths, no chat or task labels, no backdated commits | `Publish gate` workflow, pre-push hook |
+| No secrets in files or history | `secrets-scan` (`secrets-scan.yml`); push protection is on in GitHub |
+| No private paths, no chat or task labels, no backdated commits | `publish-gate` (`publish-gate.yml`), pre-push hook. Labels: a fixed list of words in `scripts/publish-gate-check.sh`, no others |
 | Tests and static checks pass | `check` (`ci.yml`) |
 | The built page runs on Chromium, Firefox and WebKit | `browser` (`ci.yml`) |
-| No fixture or gate test changed to make a gate pass | `Fixture guard` workflow (needs the label `fixture-change`) |
+| No fixture or gate test changed to make a gate pass | `fixture-guard` (`fixture-guard.yml`; needs the label `fixture-change`) |
 | No copy of `NIBBLES.BAS` or `QBASIC.EXE` in git | `tools/microsoft-files.test.ts` (in `check`), `.gitignore` |
-| Sim and render code is deterministic | ESLint bans, proven by `tools/lint-determinism.test.ts` (in `check`) |
+| Sim and render code is deterministic | ESLint bans, proven by `tools/lint-determinism.test.ts` (in `check`). No code in `src/sim` or `src/render` yet |
 | Playwright image tag equals `@playwright/test` | `e2e/check-image-pin.mjs` (first step of `browser`) |
-| Every commit is signed | Nothing (the owner checks; GitHub shows Verified) |
+| Commits on `main` and tags are signed | The `main` and `release tags` rulesets reject unsigned ones. Commits on a PR branch are not checked (GitHub signs the squash merge, [ADR 0013](docs/decisions/0013-signing.md)) |
+| Code scanning finds no new alert | CodeQL, in the `main` ruleset |
+| PR only, squash only, linear history, branch up to date | The `main` ruleset |
+| The `verdict` and `oracle` jobs | Planned: `verdict` B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)), `oracle` B3 ([#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)). Not required yet |
+| Owner-only paths (below) are not merged by an agent | Nothing. A written rule. The ruleset has no code-owner review. Revisit at B2 |
+| Issues and PRs are assigned to whoever opens them | Nothing for items made with `gh`. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]` |
+| Another repository is named as a link | Nothing |
 | Test first | Nothing (the PR says the new test failed before the fix) |
 | Agent-shaped commits carry `Assisted-by: <tool>:<model-id>` (or `<tool>:auto`) | A warning from `scripts/publish-gate-check.sh` for a malformed line (`git log --grep Assisted-by`) |
 | README and change log checked | Nothing (PR template tick-box) |
 
 ## Repo-only rules
 
-- The Microsoft files `NIBBLES.BAS` and `QBASIC.EXE` sit untracked in the repo root. Never stage, commit, copy, upload,
+- The Microsoft files `NIBBLES.BAS` and `QBASIC.EXE` may sit untracked in the repo root, copied there by the owner. A clean clone does not have them. Never stage, commit, copy, upload,
   cache or print them, and never paste their content into a file, an issue, a PR or a log
   ([ADR 0009](docs/decisions/0009-source-and-assets.md)). Stage only named paths: no `git add -A`, no `git add .`.
   What turns red: `tools/microsoft-files.test.ts`.
-- Agent merge ([ADR 0011](docs/decisions/0011-agents-merge-after-a-pass.md)), once the `verdict` job exists: an agent may
-  squash-merge a PR when every required check is green and the verify-agent file `reviews/<pr>.md` says `verdict: pass`
-  for the PR head. A PR that touches CI, the ruleset, `docs/verify-agent.md`, ADR 0010 or 0011, or the licence waits for
-  the owner. Releases, signed tags and the first publish stay the owner's. Until then, ask the owner before you merge.
+- Agent merge ([ADR 0011](docs/decisions/0011-agents-merge-after-a-pass.md)). Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven). Until then, ask the owner before you merge. Once it starts, an agent may squash-merge a PR when every required check is green and the verify-agent file `reviews/<pr>.md` says `verdict: pass` for the PR head. These paths stay with the owner: CI and workflows, the ruleset, `docs/verify-agent.md` and `docs/qa-agent.md` (both planned), ADRs 0010, 0011, 0017 and 0018, and the licence. Releases and signed tags stay the owner's.
 - Never update a fixture or hash to make a gate pass ([parity gates](docs/agents/parity-gates.md)).
 - The oracle layer needs files only the owner has. If you cannot run it, say so in the PR. Do not fake a fixture.
+
+## Verify cycle (planned, not live)
+
+This is how a PR is checked once it is built. No part of it runs today: there is no `verdict` job, no `reviews/`
+folder and no `oracle` job. Until build item B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)) is done, the owner reviews and merges every PR.
+
+1. The author agent opens a PR for an issue, with tests and an `Assisted-by` trailer.
+2. The verify agent ([ADR 0010](docs/decisions/0010-verify-agent-gate.md), B2) is a fresh agent run that did not write the PR, on another model family where one is reachable. It checks out the PR head sha, runs the tests and a scripted game, and reviews the diff against the ADRs, this file and the publish gate. It writes `reviews/<pr>.md`: line 1 `verdict: pass` or `verdict: fail`, the reviewed sha, the raw output.
+3. The QA agent ([ADR 0017](docs/decisions/0017-qa-agent-called-by-the-verify-agent.md), B3b, [#13](https://github.com/MikeSherman/qbasic-nibbles-port/issues/13)) runs only for a PR that touches `src/sim`, `src/render`, `src/ui`, input, sound, the oracle patch or fixtures. It is another fresh run. It plays 2 to 3 new seeded games against fresh oracle frames and writes `reviews/<pr>-qa.md` (line 1 `qa: pass` or `qa: fail`). It needs the `oracle` job (B3). A QA fail makes the verdict `fail`.
+4. The CI job `verdict` fails when the review file is missing, is not `pass`, or names an old sha. From B3b it also fails when QA is needed and missing.
+5. Merge: see "Repo-only rules". An agent may squash-merge only after `verdict` is a required check, and never a PR on an owner-only path.
+
+`docs/verify-agent.md` (B2) and `docs/qa-agent.md` (B3b) will hold the full steps. They do not exist yet.

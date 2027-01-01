@@ -15,10 +15,10 @@ DOSBox-X, or the third-party material listed below, which stay under their own t
    gitignored, and tools/microsoft-files.test.ts fails if a copy is tracked). They remain Microsoft's; this
    repository grants no rights to them. Some of the original's expressive content will be reproduced as it
    is, not rewritten (the on-screen text and the tune strings). The MIT licence does not cover it.
-   The owner supplies both files locally for oracle runs; CI takes them from a private store (ADR 0018).
+   The owner supplies both files locally for oracle runs; CI will take them from a private store once it is built (ADR 0018).
    Copyright risk of that arrangement is the owner's call, not legal advice.
 
-2. qbasic-gorillas-port (https://github.com/MikeSherman/qbasic-gorillas-port), licence: MIT, same author
+2. [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), licence: MIT, same author
    oracle/lib/bas-patch.mjs is copied from tools/lib/bas-patch.mjs there (ADR 0012). The DOSBox-X profile
    docs/dos/dosbox-x.nibbles.conf started from that project's pinned profile. The QBasic RND port (ADR 0005)
    will be copied from src/sim/rng.ts there, with the QB64 credit that file carries; this notice is updated

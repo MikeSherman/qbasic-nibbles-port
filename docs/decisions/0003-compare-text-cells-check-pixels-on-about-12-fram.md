@@ -13,4 +13,7 @@ Oracle dumps B800 text memory (char + attribute) and the cursor position each ti
 
 ## Consequences
 
-Amended 2027-01-01 (owner's review of the plan).
+Amended 2027-01-01, before the first release, in the owner's review of the plan: the compare also checks the cursor position and skips its blink (option C).
+
+- Good: cells are exact and cheap, and pixels are proven only where they matter.
+- Bad: pixel parity on other ticks is not claimed, and the text compare does not cover the blink phase.

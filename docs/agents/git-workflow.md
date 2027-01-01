@@ -17,6 +17,7 @@ Write only to this repository. Treat every other repository as read-only.
 ## Issue, branch, PR, squash merge
 
 - Open or link an issue first. One PR closes one issue.
+- Assign every issue and PR to the person who opens it, when you make it: `gh issue create --assignee @me`, `gh pr create --assignee @me`. An agent working for the owner runs as the owner, so `@me` is the owner. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
 - Work on a feature branch. Open a PR. Squash-merge it. No other merge method.
 - Never push to the default branch, not even for docs.
 - Before you open the PR, run the checks in [CI](ci.md) and the docs check in [docs and change log](docs-and-changelog.md).
@@ -56,8 +57,8 @@ docs(readme): refresh the install steps (#137) (#138)
 
 ## Signed commits and tags
 
-- Sign every commit locally with the owner's key. Never commit unsigned. Never turn signing off, for one command or in the repo config.
-- GitHub signs the squash merge.
+- The owner signs commits and tags with the owner's key. An agent does not hold the key: it stages the files, writes the commit message to a file, and hands over the exact commit and push commands. Never commit unsigned. Never turn signing off, for one command or in the repo config ([ADR 0013](../decisions/0013-signing.md)).
+- GitHub signs the squash merge. The `main` ruleset rejects an unsigned commit on `main`.
 - Outside contributors do not need to sign.
 - If signing fails (for example the passphrase prompt cannot show), stop. Keep the work staged. Commit nothing. Report blocked and ask the owner to unlock the key in a real terminal. Do not retry in a loop.
 
@@ -68,14 +69,15 @@ docs(readme): refresh the install steps (#137) (#138)
 
 ## Who merges
 
-- Agents ask the owner before merging. A repo may allow agent squash-merge on green required checks in its own docs; then the branch must be up to date.
+- Agents ask the owner before merging. Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven). Until then, ask the owner before you merge. The rule and the owner-only paths are in [`AGENTS.md`](../../AGENTS.md#repo-only-rules). The branch must be up to date; the `main` ruleset enforces it.
 - Required checks must exist. If the repo has none, do not merge. Hand over the exact command.
 - Otherwise, hand the owner the exact merge command. The owner runs it.
 - The owner merges anything that changes the licence, repository settings, supported runtime versions, or cuts a release.
+- The full chain (author, verify agent, QA agent, `verdict`, merge) is in [Verify cycle (planned, not live)](../../AGENTS.md#verify-cycle-planned-not-live).
 
 ## Releases
 
-The owner cuts a release. Agents prepare it and hand over the tag commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
+The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents prepare it and hand over the tag commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
 
 1. Stamp the change log in a normal signed PR: `[Unreleased]` becomes `[X.Y.Z] - date`. Leave a fresh empty `[Unreleased]`. Update the compare links. Merge it.
 2. Make a signed annotated tag on the merge commit: `git tag -s X.Y.Z`. Use the tag style the repo already uses (with or without a `v`).

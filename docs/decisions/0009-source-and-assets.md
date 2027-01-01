@@ -13,4 +13,5 @@ NIBBLES.BAS is never committed; `*.BAS` in `.gitignore`. Oracle edits live as pa
 
 ## Consequences
 
-See the decision text for the limits.
+- Good: The Microsoft files stay out of git and out of its history.
+- Bad: Every oracle run needs the owner's copies (later a private bucket, ADR 0018). A clean clone cannot run that layer.

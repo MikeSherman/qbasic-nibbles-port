@@ -13,4 +13,7 @@ PLAY through Web Audio (the source has four PLAY strings and no SOUND call). On 
 
 ## Consequences
 
-Amended 2027-01-01 (owner's review of the plan).
+Amended 2027-01-01, before the first release, in the owner's review of the plan: the recording compare runs inside the `oracle` job, and only that step becomes non-blocking if it proves flaky.
+
+- Good: the strings and ticks are compared on every PR, and the recording compare adds a check on real output.
+- Bad: the waveform on a PC speaker is not compared, and the recording compare may be flaky.

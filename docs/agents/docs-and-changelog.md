@@ -30,3 +30,7 @@ A public repo should show these. Add a missing one as its own issue and PR. Do n
 - The repo decides which files count. It may have no change log. It need not have a build log.
 - Other branches edit these files too. Bring your branch up to date just before the merge and check again.
 - Docs state what is true now. Do not copy project state (open issues, status) into them.
+
+## Links to other repositories
+
+- Name another repository as a Markdown link, for example [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), in every doc, issue, PR and commit body. Link the file or PR when the text names one. Code and commands stay as code.

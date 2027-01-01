@@ -27,6 +27,12 @@ expect "task label fails" 1 "$(run -i 5 "$tmp/wi")"
 mkdir "$tmp/id" && printf 'see %s\n' "it_""4e1dfd94" >"$tmp/id/a.md"
 expect "item id label fails" 1 "$(run -i 5 "$tmp/id")"
 
+# Agent-tooling words are labels too. Built from parts so this file stays clean.
+for w in "wor""ker" "bri""ef" "ses""sion"; do
+  mkdir "$tmp/w-$w" && printf 'a fresh %s did it\n' "$w" >"$tmp/w-$w/a.md"
+  expect "label word $w fails" 1 "$(run -i 5 "$tmp/w-$w")"
+done
+
 mkdir "$tmp/ok" && printf 'hello\n' >"$tmp/ok/a.md"
 expect "clean dir passes" 0 "$(run "$tmp/ok")"
 
