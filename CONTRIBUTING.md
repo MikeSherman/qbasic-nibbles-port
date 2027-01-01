@@ -26,7 +26,11 @@ Install the pre-push hook once per clone: `scripts/install-hooks.sh`.
 5. Open a pull request with the template. It is squash-merged. CI must be green.
 6. Update the README and `CHANGELOG.md`, or say they are unchanged.
 
+Assign yourself to your issue or PR if you can. GitHub lets only people with access to the repository be assigned, so an outside contributor's issue or PR may stay unassigned until a maintainer picks it up. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
+
 Outside contributors do not need to sign commits. The owner's own commits are signed.
+
+A maintainer reruns the oracle on a fork PR: a fork gets no AWS access, so the `oracle` job (planned, build item B3) is skipped for it and counts as not passed ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md)). How PRs are verified and merged: [Verify cycle (planned, not live)](AGENTS.md#verify-cycle-planned-not-live).
 
 ## Cutting a release
 

@@ -4,8 +4,8 @@ A web port of `NIBBLES.BAS`, the snake game that shipped with Microsoft QBasic (
 goal is a port that matches real QBasic 1.1 running in DOSBox-X, and a repo that shows how that was checked.
 
 **Status: set-up only.** This repository has the project rules, the CI, the decision records and a blank text
-screen. There is no game yet and no claim below is met yet. The build order is in [docs/decisions/](docs/decisions/README.md)
-and the issues.
+screen. There is no game yet and no claim below is met yet. The decisions are in [docs/decisions/](docs/decisions/README.md). The build
+items B1 to B8 are open as [issues](https://github.com/MikeSherman/qbasic-nibbles-port/issues). It is not released, and `CHANGELOG.md` has no version yet.
 
 ## What it will claim when it is done
 
@@ -15,13 +15,13 @@ Release 0.1.0 is done when every line here holds. Each line names the check that
    play again, invalid input, negative score, snake over a wall), every tick and every wait screen has 0 differing
    cells (character and attribute byte) between the port and real QBasic 1.1 in DOSBox-X. The cursor position is
    compared, its blink is not.
-2. **Random scripts.** Seeded random key scripts also give 0 differing cells.
+2. **Random scripts.** Seeded random key scripts also give 0 differing cells. The count of scripts is stated here once the set exists. They run nightly on `main` and by the QA agent (planned).
 3. **Pixels, chosen frames.** About 12 named frames are 0 px different from the real DOSBox-X frame on the built page
    in Chromium, Firefox and WebKit.
 4. **Sound.** Each `PLAY` string and the tick it fires on match the original (the source has four `PLAY` strings and
-   no `SOUND` call).
+   no `SOUND` call). A DX-CAPTURE recording compare runs in the `oracle` job ([ADR 0008](docs/decisions/0008-sound.md)).
 5. **Headless.** The simulation runs in Node from (settings, key script, seed), with committed fixtures.
-6. **Process.** Every PR has an issue, a signed squash merge and a verify-agent verdict.
+6. **Process.** Every PR has an issue, a signed squash merge and a verify-agent verdict, and the repo holds `reviews/`, the decision records, `CHANGELOG.md`, `SECURITY.md`, `NOTICE` and the licence. The verify-agent gate is planned (B2, [#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)). Until then the owner reviews and merges every PR.
 7. **Original quirks kept and listed** ([ADR 0019](docs/decisions/0019-original-quirks-kept.md)).
 
 ## What it does not claim
@@ -32,7 +32,13 @@ Release 0.1.0 is done when every line here holds. Each line names the check that
 - The waveform on a PC speaker, key-repeat timing, keyboard layouts, or the blink phase of the cursor.
 - Other QBasic versions or other copies of the game. "Every copy found" is the widest claim made.
 - Anything that needs Microsoft's files on a clean clone. The fixture layer runs without them. The oracle layer needs
-  the owner's copies.
+  the Microsoft files: the owner's local copies, and later a private S3 bucket for CI ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md), not built yet).
+- A fork PR gets no oracle run, and a skipped `oracle` counts as not passed until a maintainer reruns it.
+- The first commit is not from a PR: it was pushed straight to `main`, before the ruleset existed.
+
+## How changes are checked
+
+The plan is that a second agent checks each PR and a verify job gates the merge. None of it is live: see [Verify cycle (planned, not live)](AGENTS.md#verify-cycle-planned-not-live). Today the owner reviews and merges.
 
 ## Prior art
 
@@ -49,14 +55,14 @@ Other people have ported or run Nibbles. The README of each was read on 2027-01-
 | [jichu4n/qbjc](https://github.com/jichu4n/qbjc) | A QBasic to JavaScript compiler; runs `NIBBLES.BAS` in text mode; no graphics or audio | A compiler, not a port of one game; no sound |
 
 None of these READMEs says it compares frames or cells of a Nibbles run with real QBasic. That is a statement about
-READMEs only. Their code and tests were not opened, and sysclone's test vectors may cover parts of it.
+READMEs only. Their code and tests were not opened, and [sysclone](https://github.com/jfrelat-lab/sysclone)'s test vectors may cover parts of it.
 
 Also in this repo's family: [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), the same method
 applied to `GORILLA.BAS`. This repo reuses its DOS tools and its CI shape.
 
 ## Run it
 
-Needs the Node version in `.nvmrc` (26.15.1).
+Needs the Node version in `.nvmrc`.
 
 ```sh
 npm ci
@@ -83,6 +89,10 @@ scripts/publish-gate-check.sh
 | `docs/dos/` | The DOSBox-X profile and why each key is set |
 | `docs/decisions/` | Decision records 0001 to 0020 |
 | `docs/agents/`, `AGENTS.md` | Rules for AI agents working here |
+| `tools/` | Node tools and guard tests (Microsoft-file check, fixture guard, determinism lint) |
+| `.github/` | Workflows, issue and PR templates, Dependabot config |
+| `reviews/` | Planned (B2): one review file per PR |
+| `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` | Licence, how to report a problem, how to contribute, what changed |
 | `docs/how-it-was-built.md` | Who decided what, which agents did what, what is not verified |
 | `scripts/` | The publish-gate check and the pre-push hook |
 | `NOTICE` | Credits and the Microsoft-file notice |
@@ -90,7 +100,7 @@ scripts/publish-gate-check.sh
 ## Microsoft's files
 
 `NIBBLES.BAS` and `QBASIC.EXE` belong to Microsoft. They are not in this repository and never will be: they are
-gitignored, and `tools/microsoft-files.test.ts` fails if a copy is tracked. See [NOTICE](NOTICE).
+gitignored, and `tools/microsoft-files.test.ts` fails if a copy is tracked. Later CI reads them from a private bucket ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md), [SECURITY.md](SECURITY.md)); the risk is stated there. See [NOTICE](NOTICE).
 
 ## Licence
 

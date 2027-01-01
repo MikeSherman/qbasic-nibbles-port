@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-31
+- Built: no. Planned, build item B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)). There is no `verdict` job or `reviews/` folder yet. Until then the owner reviews and merges every PR.
 
 ## Context
 
@@ -9,8 +10,9 @@ An agent that wrote a change should not be the only one to approve it.
 
 ## Decision
 
-A fresh session that did not write the PR checks out the head sha, runs the tests and a real scripted game against the committed fixtures, reviews the diff against the ADRs, AGENTS.md and the publish gate, and writes `reviews/<pr>.md` (line 1 `verdict: pass` or `verdict: fail`, raw output, findings). CI job `verdict` fails if it is missing, not `pass`, or bound to an old sha. Reviewer is another model family where one is reachable.
+A fresh agent run that did not write the PR checks out the head sha, runs the tests and a real scripted game against the committed fixtures, reviews the diff against the ADRs, AGENTS.md and the publish gate, and writes `reviews/<pr>.md` (line 1 `verdict: pass` or `verdict: fail`, raw output, findings). CI job `verdict` fails if it is missing, not `pass`, or bound to an old sha. Reviewer is another model family where one is reachable.
 
 ## Consequences
 
-See the decision text for the limits.
+- Good: An agent that did not write a change checks it before it merges, and the file `reviews/<pr>.md` records what was run.
+- Bad: A second agent costs credits and minutes on each PR. A forged or stale verdict is the main risk, so the job binds the verdict to the head sha. Planned, not live: see the status line.

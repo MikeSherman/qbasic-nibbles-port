@@ -45,8 +45,8 @@ list_files() {
 
 # Item 4. Home folders, drive letters, and agent workspace folders.
 path_re='[/]Users[/][A-Za-z0-9._-]+|[/]home[/][A-Za-z0-9._-]+[/]|[A-Za-z]:[\\][\\]?Users[\\]|[.]kiro[/]crew|[/]workspace[/]migration'
-# Item 5. Chat and task labels from the agent tooling.
-label_re='[c]hat-[0-9]+|[Cc]onducto[r]|work[ _]ite[m]|\bit_[0-9a-f]{8}\b|sess_[0-9a-f]{8}|session_ke[y]'
+# Item 5. Chat and task labels from the agent tooling. The first agent-tooling word is singular only: its plural is a Playwright option name.
+label_re='[c]hat-[0-9]+|[Cc]onducto[r]|work[ _]ite[m]|\bit_[0-9a-f]{8}\b|sess_[0-9a-f]{8}|session_ke[y]|\b[Ww]orker\b|\b[Bb]riefs?\b|\b[Ss]essions?\b'
 
 scan_files() { # $1 item, $2 regex, $3 what
   local f hit

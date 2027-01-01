@@ -13,4 +13,5 @@ QBasic 1.1 in a pinned DOSBox-X version and a committed conf. No QB64. The DOSBo
 
 ## Consequences
 
-See the decision text for the limits.
+- Good: Every claim rests on the real game, so a reader can rerun the check.
+- Bad: The oracle needs Microsoft's files and a DOSBox-X run, so it is slower than a self-made reference and cannot run on a clean clone.

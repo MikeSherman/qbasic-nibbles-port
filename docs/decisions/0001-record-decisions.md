@@ -11,7 +11,7 @@ memory does not travel with the repo.
 ## Decision
 
 Each significant decision gets one short file in `docs/decisions/`, numbered in order
-(`0002-title.md`). An accepted decision is not edited. A later ADR supersedes it and says so.
+(`0002-title.md`). An accepted decision is not edited. A later ADR supersedes it and says so. One exception: before the first release (0.1.0) a record may be amended in place. The amendment says what changed and the date.
 
 ## Consequences
 

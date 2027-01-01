@@ -13,4 +13,5 @@ Kept and listed in one place: "increase speed" is a no-op (the prompt takes Y or
 
 ## Consequences
 
-See the decision text for the limits.
+- Good: The port matches the original, odd parts included, and each quirk is listed in one place.
+- Bad: A reader may take a kept quirk for a bug. The list depends on the copies of the game that were found.

@@ -7,5 +7,11 @@ Versions follow [Semantic Versioning](https://semver.org/). Tags are bare (`0.1.
 
 ### Added
 
-- The first version: project rules, decision records 0001 to 0020, CI jobs `check`, `browser` (Chromium, Firefox, WebKit), `secrets-scan`, `publish-gate` and `Fixture guard`, a blank 640x350 text screen, the DOSBox-X profile, and a test that fails if a Microsoft file is tracked.
+- The first version: project rules, decision records 0001 to 0020, CI jobs `check`, `browser` (Chromium, Firefox, WebKit), `secrets-scan`, `publish-gate` and `fixture-guard`, CodeQL, Scorecard, a release workflow, Dependabot config, a blank 640x350 text screen, the DOSBox-X profile, and a test that fails if a Microsoft file is tracked.
 - Rules say `Assisted-by: <tool>:<model-id>` (or `<tool>:auto`), never guessed, also last in the PR body. The PR template has an AI-use tick-box and trailer line. The gate script warns on a malformed `Assisted-by:` line.
+
+### Changed
+
+- Docs: one start rule for agent merge, a "Verify cycle (planned, not live)" section, a true "What turns red" table, real Consequences in the decision records, a dated milestone list in `docs/how-it-was-built.md`, and links for every other repository named.
+- The publish gate also rejects three more agent-tooling words (see `scripts/publish-gate-check.sh`).
+- Rule: issues and PRs are assigned to whoever opens them. Dependabot PRs keep GitHub's default (no assignee).
