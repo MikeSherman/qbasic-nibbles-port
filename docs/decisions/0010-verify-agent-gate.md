@@ -12,6 +12,8 @@ An agent that wrote a change should not be the only one to approve it.
 
 A fresh agent run that did not write the PR checks out the head sha, runs the tests and a real scripted game against the committed fixtures, reviews the diff against the ADRs, AGENTS.md and the publish gate, and writes `reviews/<pr>.md` (line 1 `verdict: pass` or `verdict: fail`, raw output, findings). CI job `verdict` fails if it is missing, not `pass`, or bound to an old sha. Reviewer is another model family where one is reachable.
 
+The job compares the PR's own change, not the commit list. A later commit may touch only `reviews/`, or be a merge of `main` that leaves the PR's own diff unchanged since the reviewed sha. A merge that changes the PR's own diff fails. The job has fixtures for both cases. The job is planned and not built.
+
 ## Consequences
 
 - Good: An agent that did not write a change checks it before it merges, and the file `reviews/<pr>.md` records what was run.

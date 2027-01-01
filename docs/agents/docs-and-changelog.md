@@ -34,3 +34,7 @@ A public repo should show these. Add a missing one as its own issue and PR. Do n
 ## Links to other repositories
 
 - Name another repository as a Markdown link, for example [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), in every doc, issue, PR and commit body. Link the file or PR when the text names one. Code and commands stay as code.
+
+## Links to docs and ADRs
+
+- Name a doc file or an ADR as a Markdown link, in every doc, issue and PR body, for example [git workflow](git-workflow.md) or [ADR 0010](../decisions/0010-verify-agent-gate.md). In an issue or PR body use the full GitHub URL, because a relative path does not work there. Code and commands stay as code.

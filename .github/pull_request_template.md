@@ -1,6 +1,9 @@
 ## What and why
 <!-- Link the issue: Closes #N -->
 
+## Base
+<!-- `main`, or the lower PR of a stack: #__ -->
+
 ## How it was checked
 <!-- Commands run and their result -->
 

@@ -19,7 +19,7 @@ Install the pre-push hook once per clone: `scripts/install-hooks.sh`.
 ## Change flow
 
 1. Open or find an issue. One pull request closes one issue.
-2. Branch from `main`: `feat/...`, `fix/...`, `docs/...`, `test/...` or `chore/...`.
+2. Branch from `main`: `feat/...`, `fix/...`, `docs/...`, `test/...` or `chore/...`. A stacked PR is the one case that branches from another branch ([stacked PRs](docs/agents/git-workflow.md#stacked-prs)).
 3. Write the test first. Run the checks in the table in `AGENTS.md`.
 4. Run `scripts/publish-gate-check.sh`. It fails on private paths, chat or task labels, and
    backdated commits.
