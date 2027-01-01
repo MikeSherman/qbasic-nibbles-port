@@ -43,7 +43,7 @@ Stack only when the second change needs the first and cannot wait for its merge.
 - Put `Closes #<issue>` in each PR body, never in a commit message. GitHub ignores the keyword while the PR targets a branch other than `main`, so it counts once the PR targets `main`.
 - Before the lower PR merges, retarget the upper PR to `main`: `gh pr edit <upper> --base main`. Only then merge the lower PR. Keep the upper PR a draft until the lower PR has merged and its checks are green again.
 - Do not merge the lower PR while the upper PR still targets the lower branch. The merge deletes the lower branch, and a deleted base branch closes the upper PR. A closed PR cannot be reopened or given a new base. The dry run showed this. The repository deletes merged branches on its own (`delete_branch_on_merge` is on) and the merge command in the dry run also passed `--delete-branch`, so the run does not show which of the two closed it. Either one does.
-- After the lower PR is squash-merged, merge `main` into the upper branch (`gh pr update-branch <n>`, or `git merge origin/main`, never a rebase). The squash holds the lower PR's change as one new commit, so a file that both sides added gives an add/add conflict. Resolve it by keeping the upper branch's version, which holds both changes, then commit the merge. Wait for every required check. Get a new verdict for the new head. Then mark the PR ready.
+- After the lower PR is squash-merged, merge `main` into the upper branch (`gh pr update-branch <n>`, or `git merge origin/main`, never a rebase). The squash holds the lower PR's change as one new commit, so a file that both sides changed gives a conflict (add/add for a new file, a content conflict for an existing one). Resolve it by keeping the upper branch's version, which holds both changes, then commit the merge. Wait for every required check. Get a new verdict for the new head. Then mark the PR ready.
 - Never rebase. Never force-push. The usual stack repair needs both, so use the merge of `main` above.
 
 ### What a dry run showed
@@ -54,7 +54,15 @@ A docs-only stack of two PRs was run on 2027-01-01. The lower PR was squash-merg
 - GitHub ignores `Closes #N` in a PR body while the PR does not target `main`. The link showed on the lower PR and not on the upper one.
 - The upper PR was closed, not retargeted, when its base branch was deleted. It could not be reopened or re-based.
 - Merging `main` into the upper branch gave an add/add conflict, as above.
-- Not tested: whether retargeting to `main` before the lower merge keeps the upper PR open, and whether CI reruns after that merge of `main`.
+
+### What a second dry run showed
+
+A second docs-only stack (lower [#34](https://github.com/MikeSherman/qbasic-nibbles-port/pull/34), upper [#35](https://github.com/MikeSherman/qbasic-nibbles-port/pull/35)) ran the retarget step on 2027-01-01.
+
+- `gh pr edit <upper> --base main` on a draft upper PR, with both PRs green, kept it open. It did not start a new CI run. Its diff then showed the lower PR's change too, and `Closes #N` now linked the issue.
+- The lower PR was then squash-merged with `--delete-branch`. The upper PR stayed open, a draft, with base `main`. It showed `mergeable: CONFLICTING` and `mergeStateStatus: DIRTY`.
+- The conflict was a plain content conflict, not add/add: both sides added a line at the end of an existing file. Resolve it by keeping both lines, in a merge commit of `main` into the upper branch. No rebase, no force-push.
+- The rule works as written. Retarget first, merge the lower PR, then merge `main` into the upper branch.
 
 ## Branch names
 
