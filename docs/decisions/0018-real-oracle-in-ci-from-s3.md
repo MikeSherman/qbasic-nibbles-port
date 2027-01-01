@@ -1,0 +1,16 @@
+# 0018. Real oracle in CI from S3
+
+- Status: accepted
+- Date: 2026-12-31
+
+## Context
+
+The real oracle is only useful if every PR runs it, and it needs two files that cannot be in git.
+
+## Decision
+
+A private S3 bucket (block public access, SSE, versioning) holds `NIBBLES.BAS` and `QBASIC.EXE`. A GitHub OIDC role, trusted only for this repo's `pull_request` and `main` push events, may only `s3:GetObject` those two keys. CI job `oracle` (Linux x86 runner, pinned DOSBox-X in a pinned container image, `xvfb-run`) downloads them to the runner temp dir, runs every fixture script and the QA scripts, compares hashes, and deletes them. It never uploads them as artifacts, caches or logs, and never prints their bytes; a test greps the workflow for `upload-artifact` and `cache` paths that could hold them. Fork PRs get no OIDC token and no AWS, so `oracle` is skipped for them; a skipped `oracle` counts as not passed until a maintainer reruns it. Accepted risk, stated honestly here and in `SECURITY.md`: the job runs before merge, so a malicious PR from this repo could copy the files out; the files are also public online, and the copyright risk is the owner's call, not legal advice. Merge review does not protect the files. Linux x86 gave the same frame hashes as macOS for two sister-project games (DOSBox-X 2026.12.01 on macOS arm64; Debian DOSBox-X 2025.02.01 in Docker).
+
+## Consequences
+
+See the decision text for the limits.

@@ -1,0 +1,22 @@
+# Microsoft's files: never commit them (ADR 0009, tools/microsoft-files.test.ts)
+NIBBLES.BAS
+QBASIC.EXE
+*.BAS
+*.bas
+*.EXE
+*.exe
+
+.DS_Store
+node_modules/
+coverage/
+dist/
+build/
+test-results/
+playwright-report/
+e2e-out/
+evidence/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo

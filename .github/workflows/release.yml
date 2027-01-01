@@ -1,0 +1,99 @@
+name: Release
+
+# Push a bare semver tag (for example 0.1.0, no "v") to build a DRAFT release: an archive plus
+# a build-provenance attestation bundle. The owner signs the archive locally (.asc), uploads it,
+# and publishes the draft by hand. See CONTRIBUTING.md, "Cutting a release".
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions: read-all
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the draft release and upload assets
+      id-token: write # sigstore signing for the attestation
+      attestations: write # store the attestation
+    env:
+      TAG: ${{ github.ref_name }}
+      NAME: ${{ github.event.repository.name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the tag name
+        run: |
+          set -euo pipefail
+          [[ "${TAG}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a bare semver tag: ${TAG}"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+      - name: Make the archive
+        run: |
+          set -euo pipefail
+          # Default artifact: the tracked files at the tag. Replace with the build output
+          # (for example a dist/ folder) when the repo ships one.
+          git archive --format=zip --prefix="${NAME}-${TAG}/" -o "${NAME}-${TAG}.zip" HEAD
+          echo "ZIP=${NAME}-${TAG}.zip" >> "$GITHUB_ENV"
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.ZIP }}
+
+      - name: Name the attestation bundle
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cp "${BUNDLE_PATH}" "${NAME}-${TAG}.sigstore.json"
+
+      - name: Write release notes
+        run: |
+          set -euo pipefail
+          {
+            echo "## What changed"
+            echo
+            # The bullets of this version's CHANGELOG section.
+            awk -v tag="${TAG}" '
+              index($0, "## [" tag "]") == 1 { on = 1; next }
+              on && /^## / { exit }
+              on && /^- / { print substr($0, 1, 200) }
+            ' CHANGELOG.md
+            echo
+            echo "Full list: [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/CHANGELOG.md)."
+            echo
+            echo "## Verify"
+            echo
+            echo '```'
+            echo "gpg --verify ${NAME}-${TAG}.zip.asc ${NAME}-${TAG}.zip"
+            echo "gh attestation verify ${NAME}-${TAG}.zip -R ${GITHUB_REPOSITORY}"
+            echo '```'
+            echo
+            echo "The owner's signing key is published at https://github.com/MikeSherman.gpg."
+          } > release-notes.md
+
+      - name: Create the draft release
+        run: |
+          set -euo pipefail
+          gh release create "${TAG}" \
+            "${ZIP}" "${NAME}-${TAG}.sigstore.json" \
+            --draft --verify-tag \
+            --title "${TAG}" \
+            --notes-file release-notes.md

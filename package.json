@@ -1,0 +1,41 @@
+{
+  "name": "qbasic-nibbles-port",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Web port of QBasic NIBBLES.BAS, checked against real QBasic 1.1 running in DOSBox-X.",
+  "author": "Mike Sherman",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MikeSherman/qbasic-nibbles-port.git"
+  },
+  "homepage": "https://github.com/MikeSherman/qbasic-nibbles-port#readme",
+  "bugs": {
+    "url": "https://github.com/MikeSherman/qbasic-nibbles-port/issues"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@typescript-eslint/eslint-plugin": "8.79.0",
+    "@typescript-eslint/parser": "8.79.0",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

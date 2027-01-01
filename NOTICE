@@ -1,0 +1,29 @@
+NOTICE
+
+qbasic-nibbles-port is a web port of NIBBLES.BAS (QBasic, Microsoft, 1990), to be checked against real
+QBasic 1.1 running in DOSBox-X. It is not an independent rewrite: the author and the agents read NIBBLES.BAS
+while writing it.
+
+SCOPE OF THE LICENCE
+The MIT LICENSE in this repository covers only the port's own code. It does not cover NIBBLES.BAS, QBasic,
+DOSBox-X, or the third-party material listed below, which stay under their own terms.
+
+1. Microsoft: NIBBLES.BAS and QBASIC.EXE
+   The game design, the levels, the on-screen text and the tune strings will come from NIBBLES.BAS, which
+   shipped with QBasic (Microsoft, 1990). They will be translated into new TypeScript that cites the
+   original's line numbers. NIBBLES.BAS and QBASIC.EXE themselves are never committed (*.BAS and *.EXE are
+   gitignored, and tools/microsoft-files.test.ts fails if a copy is tracked). They remain Microsoft's; this
+   repository grants no rights to them. Some of the original's expressive content will be reproduced as it
+   is, not rewritten (the on-screen text and the tune strings). The MIT licence does not cover it.
+   The owner supplies both files locally for oracle runs; CI takes them from a private store (ADR 0018).
+   Copyright risk of that arrangement is the owner's call, not legal advice.
+
+2. qbasic-gorillas-port (https://github.com/MikeSherman/qbasic-gorillas-port), licence: MIT, same author
+   oracle/lib/bas-patch.mjs is copied from tools/lib/bas-patch.mjs there (ADR 0012). The DOSBox-X profile
+   docs/dos/dosbox-x.nibbles.conf started from that project's pinned profile. The QBasic RND port (ADR 0005)
+   will be copied from src/sim/rng.ts there, with the QB64 credit that file carries; this notice is updated
+   when that lands.
+
+3. DOSBox-X (https://dosbox-x.com)
+   Used as a local and CI tool to run real QBasic. Not distributed, modified or linked here. Its settings are
+   recorded in docs/dos/.

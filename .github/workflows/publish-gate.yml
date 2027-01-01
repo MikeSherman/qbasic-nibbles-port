@@ -1,0 +1,41 @@
+name: Publish gate
+
+# Runs scripts/publish-gate-check.sh: no private paths (item 4), no chat or task labels
+# (item 5), no backdated commits (item 8). Scans the files and the commits of the change.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Run the gate checks
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          range=HEAD
+          if [ "${EVENT}" = pull_request ]; then
+            range="${BASE_SHA}..HEAD"
+          elif [ -n "${BEFORE_SHA}" ] && [ "${BEFORE_SHA}" != 0000000000000000000000000000000000000000 ]; then
+            range="${BEFORE_SHA}..HEAD"
+          fi
+          scripts/publish-gate-check.sh -r "${range}" .
+      - name: Test the gate script
+        run: scripts/tests/publish-gate-check.test.sh
