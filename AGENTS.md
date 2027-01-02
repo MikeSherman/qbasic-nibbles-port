@@ -34,7 +34,7 @@ Agents run these before every PR. Node is the version in `.nvmrc`.
 - Every commit is signed. Agents commit through the GitHub API (`gh api graphql`, `createCommitOnBranch`), so GitHub signs it, and check `.commit.verification.verified` is `true` ([git workflow](docs/agents/git-workflow.md#signed-commits-and-tags)). The agent asks the owner only when the way forward is unclear ([when to ask the owner](docs/agents/git-workflow.md#when-to-ask-the-owner)). Never commit unsigned.
 - CI is the merge gate. Merge only on green.
 - Check the README and the change log in every PR. Update them or say "unchanged".
-- Run `scripts/publish-gate-check.sh` before every push. CI runs it too. The pre-push hook runs it after `scripts/install-hooks.sh`.
+- Run `scripts/publish-gate-check.sh` on the tree before each API commit and before each local `git push`. CI `publish-gate` runs it on the PR too. The pre-push hook (after `scripts/install-hooks.sh`) covers local `git push` only: an API commit is not a git push, so the hook never runs for it.
 - Assign an issue or PR to the person who opens it, when you make it: `gh issue create --assignee @me`, `gh pr create --assignee @me`. An agent working for the owner runs as the owner, so `@me` is the owner. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
 - Name another repository as a Markdown link, for example [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), and link the file or PR when the text names one. Code and commands stay as code.
 - Name a doc file or an ADR as a Markdown link too, in every doc, issue and PR body. Use the full GitHub URL in issues and PR bodies.
@@ -60,15 +60,15 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 
 | Rule | What turns red |
 |---|---|
-| No secrets in files or history | `secrets-scan` (`secrets-scan.yml`); push protection is on in GitHub |
-| No private paths, no chat or task labels, no backdated commits | `publish-gate` (`publish-gate.yml`), pre-push hook. Labels: a fixed list of words in `scripts/publish-gate-check.sh`, no others |
+| No secrets in files or history | `secrets-scan` (`secrets-scan.yml`), which runs on every PR whatever path the commit took. Push protection is on in GitHub; its [docs](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection) list command-line pushes, commits in the GitHub UI and REST API requests, and do not list GraphQL `createCommitOnBranch`, so this repo does not rely on it for API commits |
+| No private paths, no chat or task labels, no backdated commits | `publish-gate` (`publish-gate.yml`) on the PR; the pre-push hook for a local `git push` only, not for an API commit. Labels: a fixed list of words in `scripts/publish-gate-check.sh`, no others |
 | Tests and static checks pass | `check` (`ci.yml`) |
 | The built page runs on Chromium, Firefox and WebKit | `browser` (`ci.yml`) |
 | No fixture or gate test changed to make a gate pass | `fixture-guard` (`fixture-guard.yml`; needs the label `fixture-change`) |
 | No copy of `NIBBLES.BAS` or `QBASIC.EXE` in git | `tools/microsoft-files.test.ts` (in `check`), `.gitignore` |
 | Sim and render code is deterministic | ESLint bans, proven by `tools/lint-determinism.test.ts` (in `check`). No code in `src/sim` or `src/render` yet |
 | Playwright image tag equals `@playwright/test` | `e2e/check-image-pin.mjs` (first step of `browser`) |
-| Commits on `main` and tags are signed | The `main` and `release tags` rulesets reject unsigned ones. Commits on a PR branch are not checked by a ruleset. Agents make them through the GitHub API, which signs them, and read `verification.verified` after each one. Nothing turns red if an agent skips that check. GitHub also signs the squash merge ([ADR 0013](docs/decisions/0013-signing.md)) |
+| Commits on `main` and tags are signed | The `main` and `release tags` rulesets reject unsigned ones. Commits on a PR branch are not checked by a ruleset. Agents make them through the GitHub API, which signs them, and read `verification.verified` after each one. Nothing turns red if an agent skips that check. GitHub also signs the squash merge: read as Verified on `9ccf650` ([ADR 0013](docs/decisions/0013-signing.md)) |
 | Code scanning finds no new alert | CodeQL, in the `main` ruleset |
 | PR only, squash only, linear history, branch up to date | The `main` ruleset |
 | The `verdict` job | `verdict` (`verdict.yml`): fails when `reviews/<pr>.md` is missing, is not `verdict: pass`, has no command run with an exit line, names a sha that is not an ancestor of the head, or the PR's own change differs from the reviewed one ([docs/verify-agent.md](docs/verify-agent.md), proven by `tools/verdict.test.ts` in `check`). Built in B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)). Required in the `main` ruleset ([#17](https://github.com/MikeSherman/qbasic-nibbles-port/issues/17)): red on a PR until its review file is added |

@@ -14,7 +14,7 @@ npm run test:browser   # needs: npx playwright install chromium firefox webkit
 The oracle layer (real QBasic in DOSBox-X) needs `NIBBLES.BAS` and `QBASIC.EXE`, which are Microsoft's and are not in
 this repository. Without them everything above still runs.
 
-Install the pre-push hook once per clone: `scripts/install-hooks.sh`.
+Install the pre-push hook once per clone: `scripts/install-hooks.sh`. It runs only on a local `git push`. Agents commit through the GitHub API, so they run `scripts/publish-gate-check.sh` on the tree before each commit instead. CI `publish-gate` runs on the PR either way.
 
 ## Change flow
 
@@ -34,7 +34,7 @@ A maintainer reruns the oracle on a fork PR: a fork gets no AWS access, so the `
 
 ## Cutting a release
 
-The owner does this. Agents prepare it and hand over the commands.
+The owner cuts the release. Agents do step 1 themselves: the change-log stamp PR, through API commits and agent merge. The owner does steps 2 to 4: the signed tag, the tag push and the `.asc`. Agents hand over those commands.
 
 1. In a normal pull request, change `[Unreleased]` in `CHANGELOG.md` to `[X.Y.Z] - date`.
    Leave a fresh empty `[Unreleased]`. Merge it.

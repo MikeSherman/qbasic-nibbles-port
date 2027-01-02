@@ -52,7 +52,7 @@ Never stage, copy, print or upload `NIBBLES.BAS` or `QBASIC.EXE`
   not searched. A breaking change that is used stops that PR until the owner decides.
 - `@playwright/test` and the image tag: the image tag in `.github/workflows/ci.yml` must equal the
   version in `package-lock.json`. `e2e/check-image-pin.mjs` fails the `browser` job if not. A red
-  Dependabot PR for it needs the pin fixed in a signed commit, and the owner merges it.
+  Dependabot PR for it needs the pin fixed in an API commit. The fix touches a workflow, which is an owner-only path, so the owner merges it.
 - TypeScript hold: `.github/dependabot.yml` ignores TypeScript major and minor bumps on purpose.
   `typescript-eslint` supports TypeScript below 6.1 only. Do not lift the ignore, and do not merge a
   TypeScript major or minor by hand. Only the owner changes it, when `typescript-eslint` supports 7.

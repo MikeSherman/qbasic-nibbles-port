@@ -46,6 +46,7 @@ One line each, with the commit or PR.
 
 - 2027-01-01: set-up commit [c0f35f9](https://github.com/MikeSherman/qbasic-nibbles-port/commit/c0f35f9), pushed by the owner.
 - 2027-01-01: repository made public.
+- 2027-01-02: agents commit and push through the GitHub API, which signs each commit, starting with [PR #41](https://github.com/MikeSherman/qbasic-nibbles-port/pull/41). The owner still signs tags.
 
 ## What is not verified
 

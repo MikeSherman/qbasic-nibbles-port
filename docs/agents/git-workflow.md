@@ -106,7 +106,7 @@ docs(readme): refresh the install steps (#137) (#138)
 
 ## Push
 
-- A commit made through the API is already on the remote branch. Do not also run `git push`. Never a bare `git push`.
+- A commit made through the API is already on the remote branch. Do not also run `git push`. The pre-push hook never runs for it, so run `scripts/publish-gate-check.sh` on the tree before each API commit. CI `publish-gate` still runs on the PR. Never a bare `git push`.
 - No force-push. No rewrite of pushed history. Both need the owner's OK first.
 
 ## Who merges
@@ -136,12 +136,12 @@ Examples: a spike fails (fallback or more tries), adding a required check, chang
 
 ## Releases
 
-The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents prepare it, commit through the API, and hand over the tag commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
+The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents do step 1 themselves (the change-log stamp PR, through API commits and agent merge). The owner does steps 2 to 4 and the detached `.asc`: the signed tag, the tag push. Agents hand over those commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
 
-1. Stamp the change log in a normal signed PR: `[Unreleased]` becomes `[X.Y.Z] - date`. Leave a fresh empty `[Unreleased]`. Update the compare links. Merge it.
-2. Make a signed annotated tag on the merge commit: `git tag -s X.Y.Z`. Use the tag style the repo already uses (with or without a `v`).
-3. Verify it: `git tag -v X.Y.Z`. It must say a good signature.
-4. Push the tag by name: `git push origin X.Y.Z`.
+1. Agent: stamp the change log in a normal PR with API commits: `[Unreleased]` becomes `[X.Y.Z] - date`. Leave a fresh empty `[Unreleased]`. Update the compare links. Merge it.
+2. Owner: make a signed annotated tag on the merge commit: `git tag -s X.Y.Z`. Use the tag style the repo already uses (with or without a `v`).
+3. Owner: verify it: `git tag -v X.Y.Z`. It must say a good signature.
+4. Owner: push the tag by name: `git push origin X.Y.Z`.
 5. Make the release from that existing tag. Do not type a new tag name in the release form. Take the notes from the change log section.
 
 ## Worktrees
