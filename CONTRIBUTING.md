@@ -34,7 +34,7 @@ A maintainer reruns the oracle on a fork PR: a fork gets no AWS access, so the `
 
 ## Cutting a release
 
-The owner cuts the release. Agents do step 1 themselves: the change-log stamp PR, through API commits and agent merge. The owner does steps 2 to 4: the signed tag, the tag push and the `.asc`. Agents hand over those commands.
+The owner cuts the release. Agents do step 1 themselves: the change-log stamp PR, through API commits and agent merge. The owner does steps 2 to 5: the signed tag, the tag push, the `.asc`, the publish and the signature check. Agents hand over those commands.
 
 1. In a normal pull request, change `[Unreleased]` in `CHANGELOG.md` to `[X.Y.Z] - date`.
    Leave a fresh empty `[Unreleased]`. Merge it.

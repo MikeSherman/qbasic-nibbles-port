@@ -43,7 +43,7 @@ Stack only when the second change needs the first and cannot wait for its merge.
 - Put `Closes #<issue>` in each PR body, never in a commit message. GitHub ignores the keyword while the PR targets a branch other than `main`, so it counts once the PR targets `main`.
 - Before the lower PR merges, retarget the upper PR to `main`: `gh pr edit <upper> --base main`. Only then merge the lower PR. Keep the upper PR a draft until the lower PR has merged and its checks are green again.
 - Do not merge the lower PR while the upper PR still targets the lower branch. The merge deletes the lower branch, and a deleted base branch closes the upper PR. A closed PR cannot be reopened or given a new base. The dry run showed this. The repository deletes merged branches on its own (`delete_branch_on_merge` is on) and the merge command in the dry run also passed `--delete-branch`, so the run does not show which of the two closed it. Either one does.
-- After the lower PR is squash-merged, merge `main` into the upper branch (`gh pr update-branch <n>`, or `git merge origin/main`, never a rebase). The squash holds the lower PR's change as one new commit, so a file that both sides changed gives a conflict (add/add for a new file, a content conflict for an existing one). Resolve it by keeping the upper branch's version, which holds both changes, then commit the merge. Wait for every required check. Get a new verdict for the new head. Then mark the PR ready.
+- After the lower PR is squash-merged, bring the upper branch up to date with `gh pr update-branch <n>` (a merge of `main`, never `--rebase`). See "Keeping a branch up to date". The squash holds the lower PR's change as one new commit, so a file that both sides changed gives a conflict (add/add for a new file, a content conflict for an existing one). Make the merge clean first: commit to the upper branch, through the API, the conflicting files as they should end up (the upper branch's version, which holds both changes), then run `gh pr update-branch <n>`. If that is not possible, it is an unclear case: ask the owner. Wait for every required check. Get a new verdict for the new head. Then mark the PR ready.
 - Never rebase. Never force-push. The usual stack repair needs both, so use the merge of `main` above.
 
 ### What a dry run showed
@@ -62,7 +62,7 @@ A second docs-only stack (lower [#34](https://github.com/MikeSherman/qbasic-nibb
 - `gh pr edit <upper> --base main` on a draft upper PR, with both PRs green, kept it open. It did not start a new CI run. Its diff then showed the lower PR's change too, and `Closes #N` now linked the issue.
 - The lower PR was then squash-merged with `--delete-branch`. The upper PR stayed open, a draft, with base `main`. It showed `mergeable: CONFLICTING` and `mergeStateStatus: DIRTY`.
 - The conflict was a plain content conflict, not add/add: both sides added a line at the end of an existing file. Resolve it by keeping both lines, in a merge commit of `main` into the upper branch. No rebase, no force-push.
-- The rule works as written. Retarget first, merge the lower PR, then merge `main` into the upper branch.
+- The rule works as written. Retarget first, merge the lower PR, then bring the upper branch up to date with `gh pr update-branch`. (This dry run resolved the conflict with a local merge commit; agents now use an API commit and `update-branch`, because an API commit cannot be a merge.)
 
 ## Branch names
 
@@ -85,7 +85,10 @@ docs(readme): refresh the install steps (#137) (#138)
 ## Keeping a branch up to date
 
 - Before the first push, you may rebase.
-- After the first push, never rebase. Merge the default branch into the branch, or use the host's update-branch button. Push.
+- After the first push, never rebase and never force-push.
+- Bring a branch up to date with `gh pr update-branch <n>` (a merge of the base into the branch, never `--rebase`). GitHub makes that merge commit. An API commit cannot: `createCommitOnBranch` makes single-parent commits only. [GitHub docs](https://docs.github.com/en/rest/pulls/pulls#update-a-pull-request-branch): the endpoint "updates the pull request branch with the latest upstream changes by merging HEAD from the base branch into the pull request branch".
+- Proven on 2027-01-02 on a throwaway PR (#42, closed, not merged): `gh pr update-branch 42` made a 2-parent merge commit `f072bfd`, committer GitHub, `verification.verified` true, reason `valid`. Read every such merge commit the same way.
+- If `update-branch` refuses with "Cannot update PR branch due to conflicts" (seen on the same probe), commit the branch's own conflicting files through the API so the merge is clean, then run `update-branch` again. If that is not possible, it is an unclear case: ask the owner. Right after an API commit, wait a few seconds: `update-branch` can fail with "head sha didn't match" until GitHub sees the new head.
 
 ## Commits
 
@@ -119,7 +122,7 @@ docs(readme): refresh the install steps (#137) (#138)
 
 ## When to ask the owner
 
-A choice is **clear** when one path is plainly best and a wrong pick is cheap to undo. The agent picks, says what it picked, and goes on. Examples: fix a typo a check found, merge `main` into a branch that fell behind, retry a flaky CI job once.
+A choice is **clear** when one path is plainly best and a wrong pick is cheap to undo. The agent picks, says what it picked, and goes on. Examples: fix a typo a check found, bring a branch up to date with `gh pr update-branch`, retry a flaky CI job once.
 
 A choice is **unclear** when any of these is true. Stop and ask the owner:
 
@@ -136,13 +139,13 @@ Examples: a spike fails (fallback or more tries), adding a required check, chang
 
 ## Releases
 
-The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents do step 1 themselves (the change-log stamp PR, through API commits and agent merge). The owner does steps 2 to 4 and the detached `.asc`: the signed tag, the tag push. Agents hand over those commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
+The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents do step 1 themselves (the change-log stamp PR, through API commits and agent merge). The owner does steps 2 to 5: the signed tag, the tag push, the `.asc`, the publish. Agents hand over those commands. The steps match `CONTRIBUTING.md`. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
 
 1. Agent: stamp the change log in a normal PR with API commits: `[Unreleased]` becomes `[X.Y.Z] - date`. Leave a fresh empty `[Unreleased]`. Update the compare links. Merge it.
-2. Owner: make a signed annotated tag on the merge commit: `git tag -s X.Y.Z`. Use the tag style the repo already uses (with or without a `v`).
-3. Owner: verify it: `git tag -v X.Y.Z`. It must say a good signature.
-4. Owner: push the tag by name: `git push origin X.Y.Z`.
-5. Make the release from that existing tag. Do not type a new tag name in the release form. Take the notes from the change log section.
+2. Owner: sign an annotated tag on the merge commit (`git tag -s X.Y.Z`, in the tag style the repo already uses) and verify it (`git tag -v X.Y.Z`). It must say a good signature.
+3. Owner: push the tag by name: `git push origin X.Y.Z`. The `Release` workflow builds the archive, attests it, and opens a draft release from that existing tag.
+4. Owner: sign the archive, upload the `.asc` to the draft, and publish the draft. The owner publishes the release.
+5. Owner: check both signatures.
 
 ## Worktrees
 
