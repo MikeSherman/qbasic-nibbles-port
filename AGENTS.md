@@ -83,9 +83,10 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 
 ## Repo-only rules
 
-- The Microsoft files `NIBBLES.BAS` and `QBASIC.EXE` may sit untracked in the repo root, copied there by the owner. A clean clone does not have them. Never stage, commit, copy, upload,
-  cache or print them, and never paste their content into a file, an issue, a PR or a log
-  ([ADR 0009](docs/decisions/0009-source-and-assets.md)). Stage only named paths: no `git add -A`, no `git add .`.
+- The Microsoft files `NIBBLES.BAS` and `QBASIC.EXE` may sit untracked in the repo root, copied there by the owner. A clean clone does not have them. They never go into git, an issue, a PR, a log or
+  a CI artifact or cache, and their content is never pasted or printed. The one place they may be uploaded is the
+  private oracle bucket ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md)), and reading them from the
+  bucket into the `oracle` job is the only other use ([ADR 0009](docs/decisions/0009-source-and-assets.md)). Stage only named paths: no `git add -A`, no `git add .`.
   What turns red: `tools/microsoft-files.test.ts`.
 - Agent merge ([ADR 0011](docs/decisions/0011-agents-merge-after-a-pass.md)). Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven). Until then, ask the owner before you merge. Once it starts, an agent may squash-merge a PR when every required check is green and the verify-agent file `reviews/<pr>.md` says `verdict: pass` for the PR head. These paths stay with the owner: CI and workflows, the ruleset, `docs/verify-agent.md` and `docs/qa-agent.md` (both planned), ADRs 0010, 0011, 0017 and 0018, and the licence. Releases and signed tags stay the owner's.
 - Never update a fixture or hash to make a gate pass ([parity gates](docs/agents/parity-gates.md)).

@@ -1,0 +1,134 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  qbasic-nibbles-port oracle access (ADR 0018). A private bucket for NIBBLES.BAS and QBASIC.EXE,
+  the GitHub OIDC provider (only when the account has none), and a CI role that can read those two
+  keys and nothing else. See docs/oracle-ci.md.
+
+Parameters:
+  RepoName:
+    Type: String
+    Default: qbasic-nibbles-port
+    AllowedPattern: "[a-z0-9-]+"
+    Description: Prefix for the bucket and role names.
+  GitHubRepository:
+    Type: String
+    Default: MikeSherman/qbasic-nibbles-port
+    AllowedPattern: "[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"
+    Description: owner/name of the repository whose workflows may assume the role.
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Description: >-
+      "true" when the account has no OIDC provider for token.actions.githubusercontent.com, "false" when it has one
+      (an account can hold only one per URL). Check first with `aws iam list-open-id-connect-providers`.
+  PermissionsBoundaryArn:
+    Type: String
+    Default: ""
+    Description: Optional IAM policy ARN set as the boundary of the CI role.
+
+Conditions:
+  MakeProvider: !Equals [!Ref CreateOidcProvider, "true"]
+  HasBoundary: !Not [!Equals [!Ref PermissionsBoundaryArn, ""]]
+
+Resources:
+  OracleBucket:
+    Type: AWS::S3::Bucket
+    # Not Retain: deleting the stack must fail while files are in the bucket, and the bucket never outlives it unseen.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketName: !Sub "${RepoName}-oracle-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - BucketKeyEnabled: true
+            ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+
+  OracleBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref OracleBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyPlainHttp
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt OracleBucket.Arn
+              - !Sub "${OracleBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  # Trusted only for pull_request runs and pushes to main of this one repository (ADR 0018).
+  # A workflow_dispatch, a tag run or another repository gets no role.
+  CiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${RepoName}-ci-oracle"
+      Description: GitHub Actions job oracle. Reads the two oracle files only.
+      MaxSessionDuration: 3600
+      PermissionsBoundary: !If [HasBoundary, !Ref PermissionsBoundaryArn, !Ref "AWS::NoValue"]
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              # Ref on the provider orders creation when the stack makes it; the plain ARN is for an existing one.
+              Federated: !If
+                - MakeProvider
+                - !Ref GitHubOidcProvider
+                - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub:
+                  - !Sub "repo:${GitHubRepository}:pull_request"
+                  - !Sub "repo:${GitHubRepository}:ref:refs/heads/main"
+      Policies:
+        - PolicyName: read-two-oracle-files
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadOracleFiles
+                Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub "${OracleBucket.Arn}/NIBBLES.BAS"
+                  - !Sub "${OracleBucket.Arn}/QBASIC.EXE"
+
+Outputs:
+  BucketName:
+    Value: !Ref OracleBucket
+  CiRoleArn:
+    Description: Value of the repository variable ORACLE_ROLE_ARN
+    Value: !GetAtt CiRole.Arn
+  OidcProviderArn:
+    Value: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"

@@ -21,9 +21,9 @@ history; a way to get Microsoft's files out of the oracle job.
 
 ### The oracle job and Microsoft's files (ADR 0018)
 
-The CI job `oracle` is planned and does not exist yet. Once it exists it downloads `NIBBLES.BAS` and `QBASIC.EXE` from a private bucket through a
-GitHub OIDC role that can only read those two keys, runs the fixtures, and deletes the files. It never uploads them
-as artifacts, caches or logs, and a test will check the workflow for that (build item B3, [#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)). The bucket blocks public access, uses encryption and versioning, and the role can read only those two keys. Anyone with write access to this repository can trigger the job; forks cannot. Fork PRs get no OIDC token, so the job is
+The CI job `oracle` downloads `NIBBLES.BAS` and `QBASIC.EXE` from a private bucket through a
+GitHub OIDC role that can only read those two keys, runs a probe program in DOSBox-X (the fixtures follow in build item B3, [#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)), and deletes the files. It never uploads them
+as artifacts, caches or logs, and `tools/oracle-workflow.test.ts` checks the workflow for that ([docs/oracle-ci.md](docs/oracle-ci.md)). The bucket blocks public access, uses encryption and versioning, and the role can read only those two keys. Anyone with write access to this repository can trigger the job; forks cannot. Fork PRs get no OIDC token, so the job is
 skipped for them, and a skipped `oracle` counts as not passed until a maintainer reruns it.
 
 Accepted risk: the job runs before merge, so a malicious PR from a branch of this repository could copy the files

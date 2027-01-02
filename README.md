@@ -32,7 +32,7 @@ Release 0.1.0 is done when every line here holds. Each line names the check that
 - The waveform on a PC speaker, key-repeat timing, keyboard layouts, or the blink phase of the cursor.
 - Other QBasic versions or other copies of the game. "Every copy found" is the widest claim made.
 - Anything that needs Microsoft's files on a clean clone. The fixture layer runs without them. The oracle layer needs
-  the Microsoft files: the owner's local copies, and later a private S3 bucket for CI ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md), not built yet).
+  the Microsoft files: the owner's local copies, and a private S3 bucket for CI ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md), [docs/oracle-ci.md](docs/oracle-ci.md)). Until B3, the `oracle` job runs one probe program only.
 - A fork PR gets no oracle run, and a skipped `oracle` counts as not passed until a maintainer reruns it.
 - The first commit is not from a PR: it was pushed straight to `main`, before the ruleset existed.
 
@@ -101,7 +101,7 @@ scripts/publish-gate-check.sh
 ## Microsoft's files
 
 `NIBBLES.BAS` and `QBASIC.EXE` belong to Microsoft. They are not in this repository and never will be: they are
-gitignored, and `tools/microsoft-files.test.ts` fails if a copy is tracked. Later CI reads them from a private bucket ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md), [SECURITY.md](SECURITY.md)); the risk is stated there. See [NOTICE](NOTICE).
+gitignored, and `tools/microsoft-files.test.ts` fails if a copy is tracked. CI reads them from a private bucket ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md), [SECURITY.md](SECURITY.md)); the risk is stated there. See [NOTICE](NOTICE).
 
 ## Licence
 

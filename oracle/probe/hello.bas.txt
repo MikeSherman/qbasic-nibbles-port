@@ -1,0 +1,5 @@
+REM Probe for the oracle job. Copied to HELLO.BAS at run time: a .bas file may not be tracked (ADR 0009).
+OPEN "OUT.TXT" FOR OUTPUT AS #1
+PRINT #1, "ORACLE-PROBE-OK"; 6 * 7
+CLOSE #1
+SYSTEM
