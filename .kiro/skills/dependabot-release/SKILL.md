@@ -169,7 +169,7 @@ milestone owns the release (`gh api repos/MikeSherman/qbasic-nibbles-port/milest
    **STOP (owner)** with the raw output.
 5. Open the PR (`Closes #<issue>`, body ends with the `Assisted-by:` line). Wait for the required
    checks. If it goes BEHIND `main`, run `gh pr update-branch <n>` and wait for the checks again. On a
-   conflict, commit the branch's own conflicting files through the API so the merge is clean, then run `gh pr update-branch <n>` again. An API commit cannot be a merge. If that is not possible, stop: it is an unclear case, and the owner decides.
+   conflict, stop: an API commit cannot be a merge, and a conflict is an unclear case, so the owner decides.
    **STOP (owner): merge the release PR.** Never merge it yourself.
 6. **STOP (owner): the tag.** Give:
    ```sh
