@@ -21,5 +21,7 @@ hashes on DOSBox-X 2026.10.01 (Windows) and 2026.12.01 (macOS).
 - The DOSBox-X version for CI. The latest release read on 2027-01-01 is tagged `dosbox-x-v2027.01.01-ai`. Hashes
   matched on 2025.02.01, 2026.10.01 and 2026.12.01 for two games of the other project. The CI image pins one
   version when the oracle job is built (ADR 0018).
-- Whether `cycles=fixed 10000` gives a stable tick. The conf probe (17 of 40 against 0 of 40 differing) is rerun on the
-  pinned Linux image in the oracle build item.
+- Nothing else. The conf probe was rerun on the pinned Linux image on 2027-01-02: the speed calibration divided by
+  zero in 20 of 40 runs at `fixed 30000` and in 0 of 27 finished runs at `fixed 10000`, so `fixed 10000` stays. The
+  oracle copies replace the calibration anyway ([ADR 0004](../decisions/0004-tick-model.md)). Details:
+  [oracle/README.md](../../oracle/README.md#conf-probe-the-speed-calibration-and-the-cycles).
