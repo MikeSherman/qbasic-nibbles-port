@@ -31,7 +31,7 @@ Agents run these before every PR. Node is the version in `.nvmrc`.
 
 - Every PR has an issue. Work on a branch. Squash merge. Never push to the default branch.
 - Test first. Prove the change on a real input before you call it done.
-- Every commit is signed. Agents commit through the GitHub API (`gh api graphql`, `createCommitOnBranch`), so GitHub signs it, and check `.commit.verification.verified` is `true` ([git workflow](docs/agents/git-workflow.md#signed-commits-and-tags)). Never commit unsigned.
+- Every commit is signed. Agents commit through the GitHub API (`gh api graphql`, `createCommitOnBranch`), so GitHub signs it, and check `.commit.verification.verified` is `true` ([git workflow](docs/agents/git-workflow.md#signed-commits-and-tags)). The agent asks the owner only when the way forward is unclear ([when to ask the owner](docs/agents/git-workflow.md#when-to-ask-the-owner)). Never commit unsigned.
 - CI is the merge gate. Merge only on green.
 - Check the README and the change log in every PR. Update them or say "unchanged".
 - Run `scripts/publish-gate-check.sh` before every push. CI runs it too. The pre-push hook runs it after `scripts/install-hooks.sh`.

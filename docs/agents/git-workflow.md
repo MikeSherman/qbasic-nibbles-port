@@ -117,6 +117,23 @@ docs(readme): refresh the install steps (#137) (#138)
 - The owner merges anything that changes the licence, repository settings, supported runtime versions, or cuts a release.
 - The full chain (author, verify agent, QA agent, `verdict`, merge) is in [Verify cycle](../../AGENTS.md#verify-cycle).
 
+## When to ask the owner
+
+A choice is **clear** when one path is plainly best and a wrong pick is cheap to undo. The agent picks, says what it picked, and goes on. Examples: fix a typo a check found, merge `main` into a branch that fell behind, retry a flaky CI job once.
+
+A choice is **unclear** when any of these is true. Stop and ask the owner:
+
+1. It needs a sign-in, key or permission only the owner has.
+2. It spends money past what the owner approved.
+3. It cannot be undone, or it deletes someone's work.
+4. It changes CI, the ruleset or an owner-only path.
+5. It weakens a gate, a fixture or a parity check.
+6. It changes what the product does or claims (scope, README promises).
+7. It has two or more good paths, and a wrong pick costs a redo.
+8. It is one the owner said they will decide.
+
+Examples: a spike fails (fallback or more tries), adding a required check, changing a fixture to make a test pass, a bigger AWS machine.
+
 ## Releases
 
 The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents prepare it, commit through the API, and hand over the tag commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
