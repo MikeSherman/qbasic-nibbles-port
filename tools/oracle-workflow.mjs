@@ -21,10 +21,11 @@ export function findWorkflowProblems(text) {
   ban(/(^|[\s;&|(])(python3?|node|perl|ruby)\s/, 'runs a script interpreter (it could print or send a file)');
   ban(/\b(cat|tee|xxd|od|hexdump|base64|strings|head|tail|less|more)\b[^\n|]*(NIBBLES|QBASIC|ORACLE_DIR)/i, 'prints or copies a Microsoft file');
   // the source of aws s3 cp/mv/sync must be an s3:// URL: a local source would be an upload
-  ban(/\baws\s+s3\s+(cp|mv|sync)\s+(--?\S+\s+)*(?!["']?s3:\/\/)[^\s-]/, 'copies from a local path with aws s3 (an upload)');
+  ban(/\baws\s+s3\s+(cp|mv|sync)\s+(?:-\S*[ \t]+)*(?!["']?s3:\/\/)[^\s-]/, 'copies from a local path with aws s3 (an upload)');
   ban(/\baws\s+s3api\s+put-object|\baws\s+s3\s+(presign|website)\b/, 'writes or shares an object');
   ban(/docker\s+(push|login)|docker\/(build-push|login)-action/, 'pushes or logs in to a registry');
 
+  if (/^ {6}\w+:.*\$\{\{\s*runner\./m.test(code)) problems.push('uses the runner context in the job env (GitHub rejects the file; use a step env)');
   if (!/^\s{2}oracle:\s*$/m.test(code)) problems.push('has no job named exactly oracle');
   if (/^\s{2}(?!oracle:)[A-Za-z0-9_-]+:\s*$/m.test(code.slice(code.indexOf('\njobs:')))) problems.push('has a job besides oracle');
   const idToken = code.match(/id-token\s*:\s*write/g) ?? [];

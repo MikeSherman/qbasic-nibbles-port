@@ -36,6 +36,7 @@ describe('findWorkflowProblems', () => {
     ['bash -x', withStep('bash -x oracle/run-probe.sh /work /repo'), /tracing/],
     ['sh -ex', withStep('sh -ex oracle/run-probe.sh /work /repo'), /tracing/],
     ['set -o xtrace', real.replace('set -euo pipefail', 'set -eu -o xtrace'), /tracing/],
+    ['the runner context in the job env', real.replace('    env:\n', '    env:\n      ORACLE_DIR: ${{ runner.temp }}/x\n'), /runner context/],
     ['docker push', withStep('docker push oracle-probe'), /registry/],
     ['pull_request_target', real.replace('  pull_request:\n', '  pull_request_target:\n'), /pull_request_target/],
     ['a second id-token line', real.concat('\n  other:\n    permissions:\n      id-token: write\n'), /id-token/],
