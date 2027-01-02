@@ -19,7 +19,7 @@ Write only to this repository. Treat every other repository as read-only.
 - Open or link an issue first. One PR closes one issue. One exception: the seeded bad PR of build item B4b ([#14](https://github.com/MikeSherman/qbasic-nibbles-port/issues/14)) is opened as a draft and closed without a merge. A separate small PR records the result and carries `Closes #14`.
 - Assign every issue and PR to the person who opens it, when you make it: `gh issue create --assignee @me`, `gh pr create --assignee @me`. An agent working for the owner runs as the owner, so `@me` is the owner. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
 - Work on a feature branch. Open a PR. Squash-merge it. No other merge method.
-- Open every PR as a draft: `gh pr create --draft --assignee @me`. Mark it ready (`gh pr ready <n>`) only when it can be merged: every required check is green and, once `verdict` is live, `reviews/<pr>.md` says `verdict: pass` for the head (and `qa: pass` where [QA](../decisions/0017-qa-agent-called-by-the-verify-agent.md) applies). Before `verdict` is live, mark it ready once the checks are green. An upper PR of a stack stays a draft until the lower PR is merged.
+- Open every PR as a draft: `gh pr create --draft --assignee @me`. Mark it ready (`gh pr ready <n>`) only when it can be merged: every required check is green and `reviews/<pr>.md` says `verdict: pass` for the head (and `qa: pass` where [QA](../decisions/0017-qa-agent-called-by-the-verify-agent.md) applies). An upper PR of a stack stays a draft until the lower PR is merged.
 - Never push to the default branch, not even for docs.
 - Before you open the PR, run the checks in [CI](ci.md) and the docs check in [docs and change log](docs-and-changelog.md).
 - The PR text says what it fixes, in plain words. Use no internal task labels or private paths.
@@ -35,7 +35,7 @@ Write only to this repository. Treat every other repository as read-only.
 
 ## Stacked PRs
 
-Stack only when the second change needs the first and cannot wait for its merge. Until `verdict` is a required check, stack only when the owner asks.
+Stack only when the second change needs the first and cannot wait for its merge. `verdict` is a required check, so stacking is allowed.
 
 - At most two PRs deep. Each PR has its own issue (a sub-issue, when the issue was split) and uses the PR template. Give its base in the template.
 - The lower PR targets `main`. The upper PR targets the lower PR's branch, and is cut from it.
@@ -109,11 +109,11 @@ docs(readme): refresh the install steps (#137) (#138)
 
 ## Who merges
 
-- Agents ask the owner before merging. Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven). Until then, ask the owner before you merge. The rule and the owner-only paths are in [`AGENTS.md`](../../AGENTS.md#repo-only-rules). The branch must be up to date; the `main` ruleset enforces it.
+- An agent may squash-merge when every required check is green and `reviews/<pr>.md` says `verdict: pass` for the head (and `qa: pass` where QA applies, once it is built). Agent merge has started: `verdict` is a required check in the `main` ruleset ([ADR 0011](../decisions/0011-agents-merge-after-a-pass.md)). The branch must be up to date; the `main` ruleset enforces it.
+- The owner merges a PR on an owner-only path (CI and workflows, the ruleset, `docs/verify-agent.md`, ADRs 0010, 0011, 0017 and 0018, the licence), a fork PR and a Dependabot PR. The list is in [`AGENTS.md`](../../AGENTS.md#repo-only-rules). Hand the owner the exact merge command. The owner runs it.
 - Required checks must exist. If the repo has none, do not merge. Hand over the exact command.
-- Otherwise, hand the owner the exact merge command. The owner runs it.
 - The owner merges anything that changes the licence, repository settings, supported runtime versions, or cuts a release.
-- The full chain (author, verify agent, QA agent, `verdict`, merge) is in [Verify cycle (planned, not live)](../../AGENTS.md#verify-cycle-planned-not-live).
+- The full chain (author, verify agent, QA agent, `verdict`, merge) is in [Verify cycle](../../AGENTS.md#verify-cycle).
 
 ## Releases
 

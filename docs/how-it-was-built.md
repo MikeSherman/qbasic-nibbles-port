@@ -2,10 +2,10 @@
 
 ## Who decided and reviewed
 
-The owner decides and reviews each pull request until the verify gate is live (build item B2). After that an agent may
-merge a PR that has `verdict: pass`, except on the owner-only paths (see [AGENTS.md](../AGENTS.md#repo-only-rules)).
-Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven).
-Until then, agents ask the owner before they merge. The owner signs commits and tags and cuts releases.
+The owner decided and reviewed each pull request until the verify gate was live. `verdict` and `oracle` are now required
+checks in the `main` ruleset ([#17](https://github.com/MikeSherman/qbasic-nibbles-port/issues/17)), so agent merge has started:
+an agent may merge a PR that has `verdict: pass`, except on the owner-only paths, which the owner merges (see
+[AGENTS.md](../AGENTS.md#repo-only-rules)). The owner signs tags and cuts releases.
 
 The owner accepted each decision record (0002 to 0020) and the defaults of the plan review on 2026-12-31 and
 2027-01-01. Rulings made on 2027-01-01 that shaped the records:
@@ -34,9 +34,9 @@ record of this check is this paragraph.
 ## Method
 
 One issue per change, test first, squash-merged pull requests, CI as the gate. See [AGENTS.md](../AGENTS.md) and its
-"What turns red" table. Decisions are in [docs/decisions/](decisions/README.md). The per-PR review record will be in
-`reviews/` once the verify gate exists (ADR 0010, ADR 0016). The chain is in
-[Verify cycle (planned, not live)](../AGENTS.md#verify-cycle-planned-not-live).
+"What turns red" table. Decisions are in [docs/decisions/](decisions/README.md). The per-PR review record is in
+`reviews/` (ADR 0010, ADR 0016). The chain is in
+[Verify cycle](../AGENTS.md#verify-cycle).
 
 The set-up commit predates the ruleset and was pushed straight to `main`, with no issue and no PR.
 
@@ -50,7 +50,7 @@ One line each, with the commit or PR.
 ## What is not verified
 
 - No game code exists yet, so no parity claim has been checked.
-- The oracle, the QA agent and the S3 bucket are not built. The `verdict` job is built (B2) and `verdict` and `oracle` are not required checks.
+- The oracle has no fixtures yet (B3): the `oracle` job runs one probe program. The QA agent is not built (B3b). `verdict` and `oracle` are required checks, but a skipped `oracle` (fork or Dependabot PR) shows as passing, so the owner reviews those. How a Dependabot PR gets a `verdict` is not decided.
 - CI ran on the first commit: `check`, `browser`, `secrets-scan` and `publish-gate` passed on c0f35f9. `fixture-guard`
   has not run, because it runs on PRs only. The `Release` workflow has not run.
 - The ruleset is set by hand in GitHub, so it is not in the repo and nothing checks it.

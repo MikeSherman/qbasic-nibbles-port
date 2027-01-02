@@ -21,7 +21,7 @@ Release 0.1.0 is done when every line here holds. Each line names the check that
 4. **Sound.** Each `PLAY` string and the tick it fires on match the original (the source has four `PLAY` strings and
    no `SOUND` call). A DX-CAPTURE recording compare runs in the `oracle` job ([ADR 0008](docs/decisions/0008-sound.md)).
 5. **Headless.** The simulation runs in Node from (settings, key script, seed), with committed fixtures.
-6. **Process.** Every PR has an issue, a signed squash merge and a verify-agent verdict, and the repo holds `reviews/`, the decision records, `CHANGELOG.md`, `SECURITY.md`, `NOTICE` and the licence. The verify-agent gate is planned (B2, [#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)). Until then the owner reviews and merges every PR.
+6. **Process.** Every PR has an issue, a signed squash merge and a verify-agent verdict, and the repo holds `reviews/`, the decision records, `CHANGELOG.md`, `SECURITY.md`, `NOTICE` and the licence. The verify-agent gate is built (B2, [#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)) and `verdict` is a required check, so an agent may merge a PR with `verdict: pass`. The owner merges a PR on an owner-only path, a fork PR and a Dependabot PR.
 7. **Original quirks kept and listed** ([ADR 0019](docs/decisions/0019-original-quirks-kept.md)).
 
 ## What it does not claim
@@ -38,7 +38,7 @@ Release 0.1.0 is done when every line here holds. Each line names the check that
 
 ## How changes are checked
 
-A second agent checks each PR and the CI job `verdict` reads its review file ([docs/verify-agent.md](docs/verify-agent.md)). It does not gate the merge yet: see [Verify cycle (planned, not live)](AGENTS.md#verify-cycle-planned-not-live). Today the owner reviews and merges.
+A second agent checks each PR and the CI job `verdict` reads its review file ([docs/verify-agent.md](docs/verify-agent.md)). `verdict` is a required check in the `main` ruleset, so a PR cannot merge without it: see [Verify cycle](AGENTS.md#verify-cycle). The QA agent is not built yet. How a Dependabot PR gets a `verdict` is not decided; the owner reviews those.
 
 ## Prior art
 
@@ -92,7 +92,7 @@ scripts/publish-gate-check.sh
 | `docs/agents/`, `AGENTS.md` | Rules for AI agents working here |
 | `tools/` | Node tools and guard tests (Microsoft-file check, fixture guard, determinism lint) |
 | `.github/` | Workflows, issue and PR templates, Dependabot config |
-| `reviews/` | Planned (B2): one review file per PR |
+| `reviews/` | One review file per PR |
 | `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` | Licence, how to report a problem, how to contribute, what changed |
 | `docs/how-it-was-built.md` | Who decided what, which agents did what, what is not verified |
 | `scripts/` | The publish-gate check and the pre-push hook |
