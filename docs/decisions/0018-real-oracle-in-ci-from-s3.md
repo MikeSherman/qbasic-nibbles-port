@@ -4,7 +4,7 @@
 - Date: 2026-12-31
 - Amended: 2027-01-01, before the first release: the owner accepted the copy-out risk and the fork-PR skip stated below.
 - Built: partly. Build item B0b ([#12](https://github.com/MikeSherman/qbasic-nibbles-port/issues/12)) made the bucket, role and OIDC provider ([infra/oracle-stack.yaml](../../infra/oracle-stack.yaml), [docs/oracle-ci.md](../oracle-ci.md)), the `oracle` job with one probe program, and the workflow test. The fixtures and the QA scripts come with B3 ([#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)); until then the job only checks the probe marker.
-- Amended: 2027-01-01, with B0b: an agent may upload the two files to the bucket and nowhere else; the owner sets the repository variable `ORACLE_ROLE_ARN`.
+- Amended: 2027-01-01, with B0b: an agent may upload the two files to the bucket and nowhere else; the owner sets the repository secret `ORACLE_ROLE_ARN`.
 
 ## Context
 

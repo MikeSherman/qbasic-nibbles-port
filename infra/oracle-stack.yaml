@@ -10,11 +10,13 @@ Parameters:
     Default: qbasic-nibbles-port
     AllowedPattern: "[a-z0-9-]+"
     Description: Prefix for the bucket and role names.
-  GitHubRepository:
+  GitHubSubjectPrefix:
     Type: String
-    Default: MikeSherman/qbasic-nibbles-port
-    AllowedPattern: "[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"
-    Description: owner/name of the repository whose workflows may assume the role.
+    Default: repo:MikeSherman@6243629/qbasic-nibbles-port@1520009861
+    AllowedPattern: "repo:[A-Za-z0-9._-]+(@[0-9]+)?/[A-Za-z0-9._-]+(@[0-9]+)?"
+    Description: >-
+      Start of the `sub` claim that this repository's workflows get. This repository uses immutable subjects (owner and
+      repository ids in the name). Read it with `gh api repos/OWNER/REPO/actions/oidc/customization/sub`.
   CreateOidcProvider:
     Type: String
     AllowedValues: ["true", "false"]
@@ -110,8 +112,8 @@ Resources:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
                 token.actions.githubusercontent.com:sub:
-                  - !Sub "repo:${GitHubRepository}:pull_request"
-                  - !Sub "repo:${GitHubRepository}:ref:refs/heads/main"
+                  - !Sub "${GitHubSubjectPrefix}:pull_request"
+                  - !Sub "${GitHubSubjectPrefix}:ref:refs/heads/main"
       Policies:
         - PolicyName: read-two-oracle-files
           PolicyDocument:
@@ -128,7 +130,7 @@ Outputs:
   BucketName:
     Value: !Ref OracleBucket
   CiRoleArn:
-    Description: Value of the repository variable ORACLE_ROLE_ARN
+    Description: Value of the repository secret ORACLE_ROLE_ARN
     Value: !GetAtt CiRole.Arn
   OidcProviderArn:
     Value: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"

@@ -26,6 +26,9 @@ export function findWorkflowProblems(text) {
   ban(/docker\s+(push|login)|docker\/(build-push|login)-action/, 'pushes or logs in to a registry');
 
   if (/^ {6}\w+:.*\$\{\{\s*runner\./m.test(code)) problems.push('uses the runner context in the job env (GitHub rejects the file; use a step env)');
+  if (/vars\.ORACLE_ROLE_ARN/.test(code)) problems.push('reads ORACLE_ROLE_ARN from a variable: a variable is printed unmasked in the log, use a secret');
+  if (!/add-mask::\$ORACLE_ROLE_ARN/.test(code) || !/add-mask::\$\(cut[^\n]*ORACLE_ROLE_ARN/.test(code)) problems.push('does not mask the role ARN and its account id (::add-mask::)');
+  if (lines.some((l) => /\b(echo|printf)\b[^\n]*\$\{?(ORACLE_ROLE_ARN|account)\b/.test(l) && !/add-mask::/.test(l))) problems.push('can echo the role ARN or account id unmasked (echo/printf)');
   if (!/^\s{2}oracle:\s*$/m.test(code)) problems.push('has no job named exactly oracle');
   if (/^\s{2}(?!oracle:)[A-Za-z0-9_-]+:\s*$/m.test(code.slice(code.indexOf('\njobs:')))) problems.push('has a job besides oracle');
   const idToken = code.match(/id-token\s*:\s*write/g) ?? [];

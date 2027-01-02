@@ -50,7 +50,7 @@ One line each, with the commit or PR.
 ## What is not verified
 
 - No game code exists yet, so no parity claim has been checked.
-- The oracle, the verify agent, the QA agent and the S3 bucket are not built. `verdict` and `oracle` are not required checks.
+- The oracle, the QA agent and the S3 bucket are not built. The `verdict` job is built (B2) and `verdict` and `oracle` are not required checks.
 - CI ran on the first commit: `check`, `browser`, `secrets-scan` and `publish-gate` passed on c0f35f9. `fixture-guard`
   has not run, because it runs on PRs only. The `Release` workflow has not run.
 - The ruleset is set by hand in GitHub, so it is not in the repo and nothing checks it.

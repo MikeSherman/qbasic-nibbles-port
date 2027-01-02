@@ -28,27 +28,30 @@ jobs:
       contents: read
       id-token: write # the OIDC token for the AWS role; only this job has it
     env:
-      ORACLE_ROLE_ARN: ${{ vars.ORACLE_ROLE_ARN }}
+      ORACLE_ROLE_ARN: ${{ secrets.ORACLE_ROLE_ARN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The role variable must be set for a pull request from this repository
+      - name: The role secret must be set for a pull request from this repository
         run: |
           if [ -z "$ORACLE_ROLE_ARN" ]; then
-            echo "::error::repository variable ORACLE_ROLE_ARN is empty (docs/oracle-ci.md, step 3)"
+            echo "::error::repository secret ORACLE_ROLE_ARN is empty (docs/oracle-ci.md, step 3)"
             exit 1
           fi
+          # A secret is masked in the log already. Mask the account id in it too, wherever it shows up later.
+          echo "::add-mask::$ORACLE_ROLE_ARN"
+          echo "::add-mask::$(cut -d: -f5 <<<"$ORACLE_ROLE_ARN")"
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.ORACLE_ROLE_ARN }}
+          role-to-assume: ${{ secrets.ORACLE_ROLE_ARN }}
           aws-region: eu-west-2
       - name: Download the two files and check their sha256
         env:
           ORACLE_DIR: ${{ runner.temp }}/oracle-files
         run: |
           set -euo pipefail
-          account=$(echo "$ORACLE_ROLE_ARN" | cut -d: -f5)
+          account=$(cut -d: -f5 <<<"$ORACLE_ROLE_ARN")
           mkdir -p "$ORACLE_DIR"
           for f in NIBBLES.BAS QBASIC.EXE; do
             aws s3 cp --only-show-errors "s3://qbasic-nibbles-port-oracle-${account}/${f}" "$ORACLE_DIR/${f}"

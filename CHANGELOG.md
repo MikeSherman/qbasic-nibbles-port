@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Tags are bare (`0.1.
 - Rules say `Assisted-by: <tool>:<model-id>` (or `<tool>:auto`), never guessed, also last in the PR body. The PR template has an AI-use tick-box and trailer line. The gate script warns on a malformed `Assisted-by:` line.
 - [docs/source-notes.md](docs/source-notes.md): facts about `NIBBLES.BAS` with line numbers and no copied text. The two planning facts tagged ASSUMED (the 50-row half-block grid, about 720 lines) are VERIFIED. No README or decision record needed a correction.
 - Oracle access from CI ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md)): a CloudFormation template for the private bucket, the GitHub OIDC provider and a read-only CI role, the workflow `oracle.yml` with the job `oracle` (builds a pinned DOSBox-X image, downloads the two files, checks their sha256, runs one probe program), a test that the workflow never uploads, caches or prints the files, and [docs/oracle-ci.md](docs/oracle-ci.md).
+- The verify gate: [docs/verify-agent.md](docs/verify-agent.md), a `reviews/` folder with a README and an example, the CI job `verdict` (`verdict.yml`, `tools/verdict.mjs`), and `tools/verdict.test.ts` with cases V1 to V8 on temp git repos. `tools/verdict-fixtures.mjs` builds a bad and a clean PR for the dry runs. `verdict` is not a required check yet.
 
 ### Changed
 

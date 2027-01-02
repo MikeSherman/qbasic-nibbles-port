@@ -38,7 +38,7 @@ Release 0.1.0 is done when every line here holds. Each line names the check that
 
 ## How changes are checked
 
-The plan is that a second agent checks each PR and a verify job gates the merge. None of it is live: see [Verify cycle (planned, not live)](AGENTS.md#verify-cycle-planned-not-live). Today the owner reviews and merges.
+A second agent checks each PR and the CI job `verdict` reads its review file ([docs/verify-agent.md](docs/verify-agent.md)). It does not gate the merge yet: see [Verify cycle (planned, not live)](AGENTS.md#verify-cycle-planned-not-live). Today the owner reviews and merges.
 
 ## Prior art
 
