@@ -4,10 +4,11 @@
 // Needs NIBBLES.BAS and QBASIC.EXE in the repo root (the owner's copies, never committed), dosbox-x (or docker) and,
 // for `tick`, ffmpeg on the host. It prints hashes and counts, never the bytes of a Microsoft file.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseFramemd5, stableRuns } from './lib/stable-frames.mjs';
+import { makeRunner } from './lib/dosbox-run.mjs';
 import { calibrationProbe, tickStill } from './lib/tick-patch.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
@@ -35,49 +36,13 @@ if (!['tick', 'cal'].includes(mode) || !a.out) {
 // Both copies get their keys from the patch. --keys adds DOSBox-X AUTOTYPE, which crashed DOSBox-X 2026.12.01 on macOS
 // at exit in every run (thread Typer::Callback, SIGSEGV), so it is off unless asked for.
 const keys = a.keys;
-// A crashed emulator stops the batch after this many crashes, so a crash cannot repeat run after run.
-const MAX_CRASHES = 2;
-let crashes = 0;
 const runs = Number(a.runs ?? (mode === 'tick' ? 3 : 40));
 const out = path.resolve(a.out);
 const src = readFileSync(path.join(repo, 'NIBBLES.BAS')).toString('latin1').split(/\r?\n/);
 const bas = mode === 'tick' ? tickStill(src, { ticks: Number(a.ticks), holdFrames: Number(a.hold), seed: Number(a.seed), keys: { 6: 'UP', 12: 'LEFT' } }) : calibrationProbe(src, { typed: Boolean(keys) });
-
+const run = makeRunner({ repo, out, cycles: a.cycles, docker: a.docker, limit: Number(a.limit), keys, wait: a.wait, pace: a.pace });
 /** One emulator run in its own folder. Returns the folder. */
-function runOnce(n) {
-  const work = path.join(out, `run-${String(n).padStart(2, '0')}`);
-  rmSync(work, { recursive: true, force: true });
-  mkdirSync(work, { recursive: true });
-  copyFileSync(path.join(repo, 'QBASIC.EXE'), path.join(work, 'QBASIC.EXE'));
-  writeFileSync(path.join(work, 'GAME.BAS'), bas);
-  const mount = a.docker ? '/work' : work;
-  const conf = [
-    readFileSync(path.join(repo, 'docs/dos/dosbox-x.nibbles.conf'), 'utf8'),
-    '[cpu]', `cycles=${a.cycles}`, '',
-    '[autoexec]', '@echo off', `mount c ${mount} > NUL`, "c:", "cls",
-    ...(keys ? [`autotype -w ${a.wait} -p ${a.pace} ${keys}`] : []),
-    mode === 'tick' ? 'dx-capture /V qbasic /run GAME.BAS' : 'qbasic /run GAME.BAS',
-    'exit', '',
-  ].join('\n');
-  writeFileSync(path.join(work, 'run.conf'), conf);
-  const args = ['-conf', 'run.conf', '-set', 'midi mididevice=none', '-fastlaunch', '-nolog', '-exit', '-time-limit', a.limit];
-  const started = Date.now();
-  // --init: xvfb-run waits for a signal from Xvfb and hangs when it is PID 1 in the container.
-  // The time limit runs inside the container: killing the docker client would leave a hung container running.
-  const r = a.docker
-    ? spawnSync('docker', ['run', '--rm', '--init', '--platform', 'linux/amd64', '-v', `${work}:/work`, '-w', '/work', a.docker, 'timeout', '-s', 'KILL', String(Number(a.limit) + 60), 'xvfb-run', '-a', 'dosbox-x', ...args], { stdio: 'ignore' })
-    : spawnSync('dosbox-x', args, { cwd: work, stdio: 'ignore', timeout: (Number(a.limit) + 30) * 1000, killSignal: 'SIGKILL' });
-  console.log(`run ${n}: emulator exit ${r.status ?? r.signal} after ${((Date.now() - started) / 1000).toFixed(1)} s`);
-  // a crash is a signal other than our own timeout kill; docker reports a crash as 139 and the timeout kill as 137
-  if ((r.signal && r.signal !== 'SIGKILL') || r.status === 139) {
-    crashes++;
-    if (crashes >= MAX_CRASHES) {
-      console.error(`stopped: the emulator crashed ${crashes} times (${r.signal ?? r.status}); no more runs`);
-      process.exit(3);
-    }
-  }
-  return work;
-}
+const runOnce = (n) => run(bas, { capture: mode === 'tick', name: `run-${String(n).padStart(2, '0')}` }).work;
 
 if (mode === 'cal') {
   const counts = { ok: 0, divzero: 0, other: 0, none: 0 };

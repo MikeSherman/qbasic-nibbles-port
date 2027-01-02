@@ -7,6 +7,23 @@ import { BasPatch } from './bas-patch.mjs';
 const ARROW = { UP: 'H', DOWN: 'P', LEFT: 'K', RIGHT: 'M' };
 
 /**
+ * BASIC lines that append one record to DUMP.BIN: the 80x25 text screen at B800:0000 and the cursor (BIOS data area
+ * 0040:0050 column, 0051 row, 0060 shape end, 0061 shape start). The layout is in text-dump.mjs. The file is opened and
+ * closed each time, so a killed run keeps the records it wrote.
+ */
+export function dumpLines(indent) {
+  return [
+    'DEF SEG = &HB800: oraS$ = SPACE$(4004)',
+    'FOR oraI = 0 TO 3999: MID$(oraS$, oraI + 1, 1) = CHR$(PEEK(oraI)): NEXT oraI',
+    'DEF SEG = &H40',
+    'MID$(oraS$, 4001, 1) = CHR$(PEEK(&H51)): MID$(oraS$, 4002, 1) = CHR$(PEEK(&H50))',
+    'MID$(oraS$, 4003, 1) = CHR$(PEEK(&H61)): MID$(oraS$, 4004, 1) = CHR$(PEEK(&H60))',
+    'DEF SEG',
+    'OPEN "DUMP.BIN" FOR BINARY AS #8: SEEK #8, LOF(8) + 1: PUT #8, , oraS$: CLOSE #8',
+  ].map((l) => indent + l);
+}
+
+/**
  * A copy that runs the same game every time and holds every gameplay tick still:
  * - line 87 seeds the random numbers with `seed` instead of the clock;
  * - lines 217-220 (speed calibration, a timed empty loop) get a constant divisor, so the run does not depend on cycles;
@@ -16,9 +33,9 @@ const ARROW = { UP: 'H', DOWN: 'P', LEFT: 'K', RIGHT: 'M' };
  *   wait for Space at "Level 1, Push Space") holds the frame the same way. No key from the host is needed;
  * - after `ticks` ticks it writes DONE.TXT and leaves.
  * @param {string[]} lines source lines
- * @param {{ticks?: number, holdFrames?: number, keys?: Record<number, keyof typeof ARROW>, seed?: number}} opt keys: tick number -> arrow
+ * @param {{ticks?: number, holdFrames?: number, keys?: Record<number, keyof typeof ARROW>, seed?: number, dump?: boolean}} opt keys: tick number -> arrow; dump: append the text screen to DUMP.BIN once per tick and at the level screen
  */
-export function tickStill(lines, { ticks = 24, holdFrames = 8, keys = {}, seed = 1 } = {}) {
+export function tickStill(lines, { ticks = 24, holdFrames = 8, keys = {}, seed = 1, dump = false } = {}) {
   const p = new BasPatch(lines);
   p.expect(85, 'DIM SHARED curLevel*');
   p.expect(87, 'RANDOMIZE TIMER');
@@ -29,7 +46,7 @@ export function tickStill(lines, { ticks = 24, holdFrames = 8, keys = {}, seed =
   p.expect(89, 'Intro');
   p.expect(90, 'GetInputs NumPlayers, speed, diff$, monitor$');
   const hold = `FOR oraI = 1 TO ${Number(holdFrames)}: WAIT &H3DA, 8: WAIT &H3DA, 8, 8: NEXT oraI`;
-  p.replace(644, 'WHILE INKEY$ <> " ": WEND', [`    ${hold}`]);
+  p.replace(644, 'WHILE INKEY$ <> " ": WEND', [...(dump ? dumpLines('    ') : []), `    ${hold}`]);
   const keyLines = Object.entries(keys).map(
     ([tick, k]) => `            IF oraTick = ${Number(tick)} THEN kbd$ = CHR$(0) + "${ARROW[/** @type {keyof typeof ARROW} */ (k)]}"`,
   );
@@ -38,6 +55,7 @@ export function tickStill(lines, { ticks = 24, holdFrames = 8, keys = {}, seed =
     '            kbd$ = ""',
     '            oraTick = oraTick + 1',
     ...keyLines,
+    ...(dump ? dumpLines('            ') : []),
     `            ${hold}`,
     `            IF oraTick > ${Number(ticks)} THEN`,
     '                OPEN "DONE.TXT" FOR OUTPUT AS #9: PRINT #9, "tick-still done": CLOSE #9',
@@ -53,6 +71,7 @@ export function tickStill(lines, { ticks = 24, holdFrames = 8, keys = {}, seed =
   p.replace(87, 'RANDOMIZE TIMER', [`    RANDOMIZE ${Number(seed)}`]);
   p.removePlay(); // PLAY blocks on the host clock; its string is checked by another test (ADR 0008)
   p.after(85, 'DIM SHARED curLevel*', ['DIM SHARED oraTick, oraI']);
+  // (oraS$ is local to the procedure that dumps)
   return p.render();
 }
 
@@ -106,4 +125,38 @@ export function calibrationProbe(lines, { typed = false } = {}) {
     'oraGo:',
   ]);
   return p.render();
+}
+
+/**
+ * The smoke copy: the game as it is, with the calibration (lines 217-220), the delay loop, the clock seed and the PLAY
+ * lines left alone. Only the harness is patched: the intro goes and the menu answers come from the BIOS key buffer (as in
+ * calibrationProbe), the "Push Space" wait (line 644) is a dump instead, and after `ticks` ticks it dumps the screen once
+ * per tick, writes DONE.TXT and leaves. With cycles `fixed 10000` this shows the whole game runs without the tick patch.
+ * @param {string[]} lines source lines
+ * @param {{ticks?: number}} [opt]
+ */
+export function smokeRun(lines, { ticks = 3 } = {}) {
+  const p = new BasPatch(lines);
+  p.expect(85, 'DIM SHARED curLevel*');
+  p.expect(89, 'Intro');
+  p.expect(469, 'kbd$ = INKEY$');
+  p.expect(644, 'WHILE INKEY$ <> " ": WEND');
+  p.replace(644, 'WHILE INKEY$ <> " ": WEND', dumpLines('    '));
+  p.replace(469, 'kbd$ = INKEY$', [
+    '            kbd$ = INKEY$',
+    '            oraTick = oraTick + 1',
+    ...dumpLines('            '),
+    `            IF oraTick > ${Number(ticks)} THEN`,
+    '                OPEN "DONE.TXT" FOR OUTPUT AS #9: PRINT #9, "smoke done": CLOSE #9',
+    '                SYSTEM',
+    '            END IF',
+  ]);
+  p.replace(89, 'Intro', ["    ' (Intro removed: its key wait would empty the key buffer)", ...biosKeys('1\r90\ry\rc\r')]);
+  p.after(85, 'DIM SHARED curLevel*', ['DIM SHARED oraTick, oraI']);
+  return p.render();
+}
+
+/** A program that never ends, to test that the runner's kill path stops the emulator and leaves no container. */
+export function hangProgram() {
+  return Buffer.from('WHILE -1: WEND\r\n', 'latin1');
 }
