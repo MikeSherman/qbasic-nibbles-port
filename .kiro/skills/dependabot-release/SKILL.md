@@ -52,7 +52,7 @@ Never stage, copy, print or upload `NIBBLES.BAS` or `QBASIC.EXE`
   not searched. A breaking change that is used stops that PR until the owner decides.
 - `@playwright/test` and the image tag: the image tag in `.github/workflows/ci.yml` must equal the
   version in `package-lock.json`. `e2e/check-image-pin.mjs` fails the `browser` job if not. A red
-  Dependabot PR for it needs the pin fixed in a signed commit, and the owner merges it.
+  Dependabot PR for it needs the pin fixed in an API commit. The fix touches a workflow, which is an owner-only path, so the owner merges it.
 - TypeScript hold: `.github/dependabot.yml` ignores TypeScript major and minor bumps on purpose.
   `typescript-eslint` supports TypeScript below 6.1 only. Do not lift the ignore, and do not merge a
   TypeScript major or minor by hand. Only the owner changes it, when `typescript-eslint` supports 7.
@@ -162,18 +162,14 @@ milestone owns the release (`gh api repos/MikeSherman/qbasic-nibbles-port/milest
    the scanner `version:` apart from the action SHA). Check the entries against
    `git log <last-tag>..origin/main`. README names no version: say "README unchanged" in the PR.
 3. `npm ci`, `npm run check`, `npm run build`, `scripts/publish-gate-check.sh`.
-4. Stage the named files only (`git add <path>...`). Write the commit message to a file, with
-   `Assisted-by:` as in [git workflow](../../../docs/agents/git-workflow.md#commits). Commit with
-   `git commit -S -F <file>`. If you cannot sign (`gpg` says "No secret key" or the passphrase prompt
-   cannot show), keep the files staged, leave the message file on disk, do not retry in a loop, and
-   **STOP (owner)**. Give:
-   ```sh
-   git -C ../nibbles-wt-release commit -S -F <message-file>
-   git -C ../nibbles-wt-release push origin release/X.Y.Z
-   ```
+4. Write the commit message to a file, with `Assisted-by:` as in
+   [git workflow](../../../docs/agents/git-workflow.md#commits). Commit the named files only through
+   the GitHub API, as in [git workflow](../../../docs/agents/git-workflow.md#signed-commits-and-tags),
+   and check `.commit.verification.verified` is `true`. If it is not, do not retry in a loop, and
+   **STOP (owner)** with the raw output.
 5. Open the PR (`Closes #<issue>`, body ends with the `Assisted-by:` line). Wait for the required
    checks. If it goes BEHIND `main`, run `gh pr update-branch <n>` and wait for the checks again. On a
-   conflict, stop: the owner signs a merge commit.
+   conflict, stop: an API commit cannot be a merge, and a conflict is an unclear case, so the owner decides.
    **STOP (owner): merge the release PR.** Never merge it yourself.
 6. **STOP (owner): the tag.** Give:
    ```sh

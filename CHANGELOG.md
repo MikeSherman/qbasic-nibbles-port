@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Tags are bare (`0.1.
 
 ### Changed
 
+- Rule: agents commit and push through the GitHub API, which signs the commit, and check `verification.verified` after each one. The owner no longer signs and pushes agent commits, and still signs release tags ([ADR 0013](docs/decisions/0013-signing.md)). [docs/agents/git-workflow.md](docs/agents/git-workflow.md#when-to-ask-the-owner) defines when an agent asks the owner.
 - Docs: `verdict` and `oracle` are required checks in the `main` ruleset ([#17](https://github.com/MikeSherman/qbasic-nibbles-port/issues/17)) and agent merge has started. "Verify cycle (planned, not live)" is now "Verify cycle", and the docs say what is still not built: the QA agent (B3b) and the oracle fixtures (B3). A skipped `oracle` on a fork or Dependabot PR shows as passing, so the owner reviews those; how a Dependabot PR gets a `verdict` is not decided. A test, `tools/required-checks-docs.test.ts`, fails when a doc says otherwise.
 - The rule for Microsoft's files now reads: never in git, an issue, a PR, a log, an artifact or a cache; uploaded only to the private oracle bucket ([ADR 0009](docs/decisions/0009-source-and-assets.md), [ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md)).
 - Docs: one start rule for agent merge, a "Verify cycle (planned, not live)" section, a true "What turns red" table, real Consequences in the decision records, a dated milestone list in `docs/how-it-was-built.md`, and links for every other repository named.

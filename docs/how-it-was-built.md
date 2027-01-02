@@ -28,7 +28,7 @@ model is not named. A trailer id is the model selected, not proof of the model t
 
 How the set-up commit (build item B0) was checked: one agent wrote it. A second agent checked it from a clean clone and
 first rejected the hand-over, because the test run had 1 failed test (`tools/microsoft-files.test.ts`) while the
-hand-over said all passed. The hand-over was redone. The owner then signed and pushed the commit. There is no `reviews/` file for it: that folder does not exist yet, and the
+hand-over said all passed. The hand-over was redone. The owner then signed and pushed the commit (this was before agents committed through the GitHub API). There is no `reviews/` file for it: that folder does not exist yet, and the
 record of this check is this paragraph.
 
 ## Method
@@ -46,6 +46,7 @@ One line each, with the commit or PR.
 
 - 2027-01-01: set-up commit [c0f35f9](https://github.com/MikeSherman/qbasic-nibbles-port/commit/c0f35f9), pushed by the owner.
 - 2027-01-01: repository made public.
+- 2027-01-02: agents commit and push through the GitHub API, which signs each commit, starting with [PR #41](https://github.com/MikeSherman/qbasic-nibbles-port/pull/41). The owner still signs tags.
 
 ## What is not verified
 

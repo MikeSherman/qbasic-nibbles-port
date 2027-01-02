@@ -31,10 +31,10 @@ Agents run these before every PR. Node is the version in `.nvmrc`.
 
 - Every PR has an issue. Work on a branch. Squash merge. Never push to the default branch.
 - Test first. Prove the change on a real input before you call it done.
-- Every commit is signed. Never commit unsigned.
+- Every commit is signed. Agents commit through the GitHub API (`gh api graphql`, `createCommitOnBranch`), so GitHub signs it, and check `.commit.verification.verified` is `true` ([git workflow](docs/agents/git-workflow.md#signed-commits-and-tags)). The agent asks the owner only when the way forward is unclear ([when to ask the owner](docs/agents/git-workflow.md#when-to-ask-the-owner)). Never commit unsigned.
 - CI is the merge gate. Merge only on green.
 - Check the README and the change log in every PR. Update them or say "unchanged".
-- Run `scripts/publish-gate-check.sh` before every push. CI runs it too. The pre-push hook runs it after `scripts/install-hooks.sh`.
+- Run `scripts/publish-gate-check.sh` on the tree before each API commit and before each local `git push`. CI `publish-gate` runs it on the PR too. The pre-push hook (after `scripts/install-hooks.sh`) covers local `git push` only: an API commit is not a git push, so the hook never runs for it.
 - Assign an issue or PR to the person who opens it, when you make it: `gh issue create --assignee @me`, `gh pr create --assignee @me`. An agent working for the owner runs as the owner, so `@me` is the owner. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]`, gated by CI like any other PR.
 - Name another repository as a Markdown link, for example [qbasic-gorillas-port](https://github.com/MikeSherman/qbasic-gorillas-port), and link the file or PR when the text names one. Code and commands stay as code.
 - Name a doc file or an ADR as a Markdown link too, in every doc, issue and PR body. Use the full GitHub URL in issues and PR bodies.
@@ -60,15 +60,15 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 
 | Rule | What turns red |
 |---|---|
-| No secrets in files or history | `secrets-scan` (`secrets-scan.yml`); push protection is on in GitHub |
-| No private paths, no chat or task labels, no backdated commits | `publish-gate` (`publish-gate.yml`), pre-push hook. Labels: a fixed list of words in `scripts/publish-gate-check.sh`, no others |
+| No secrets in files or history | `secrets-scan` (`secrets-scan.yml`), which runs on every PR whatever path the commit took. Push protection is on in GitHub; its [docs](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection) list command-line pushes, commits in the GitHub UI and REST API requests, and do not list GraphQL `createCommitOnBranch`, so this repo does not rely on it for API commits |
+| No private paths, no chat or task labels, no backdated commits | `publish-gate` (`publish-gate.yml`) on the PR; the pre-push hook for a local `git push` only, not for an API commit. Labels: a fixed list of words in `scripts/publish-gate-check.sh`, no others |
 | Tests and static checks pass | `check` (`ci.yml`) |
 | The built page runs on Chromium, Firefox and WebKit | `browser` (`ci.yml`) |
 | No fixture or gate test changed to make a gate pass | `fixture-guard` (`fixture-guard.yml`; needs the label `fixture-change`) |
 | No copy of `NIBBLES.BAS` or `QBASIC.EXE` in git | `tools/microsoft-files.test.ts` (in `check`), `.gitignore` |
 | Sim and render code is deterministic | ESLint bans, proven by `tools/lint-determinism.test.ts` (in `check`). No code in `src/sim` or `src/render` yet |
 | Playwright image tag equals `@playwright/test` | `e2e/check-image-pin.mjs` (first step of `browser`) |
-| Commits on `main` and tags are signed | The `main` and `release tags` rulesets reject unsigned ones. Commits on a PR branch are not checked (GitHub signs the squash merge, [ADR 0013](docs/decisions/0013-signing.md)) |
+| Commits on `main` and tags are signed | The `main` and `release tags` rulesets reject unsigned ones. Commits on a PR branch are not checked by a ruleset. Agents make them through the GitHub API, which signs them, and read `verification.verified` after each one. Nothing turns red if an agent skips that check. GitHub also signs the squash merge: read as Verified on `9ccf650` ([ADR 0013](docs/decisions/0013-signing.md)) |
 | Code scanning finds no new alert | CodeQL, in the `main` ruleset |
 | PR only, squash only, linear history, branch up to date | The `main` ruleset |
 | The `verdict` job | `verdict` (`verdict.yml`): fails when `reviews/<pr>.md` is missing, is not `verdict: pass`, has no command run with an exit line, names a sha that is not an ancestor of the head, or the PR's own change differs from the reviewed one ([docs/verify-agent.md](docs/verify-agent.md), proven by `tools/verdict.test.ts` in `check`). Built in B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)). Required in the `main` ruleset ([#17](https://github.com/MikeSherman/qbasic-nibbles-port/issues/17)): red on a PR until its review file is added |
@@ -101,7 +101,7 @@ This is how a PR is checked. `verdict` and `oracle` are required checks in the `
 2. The verify agent ([ADR 0010](docs/decisions/0010-verify-agent-gate.md), B2) is a fresh agent run that did not write the PR, on another model family where one is reachable. It checks out the PR head sha, runs the tests and a scripted game, and reviews the diff against the ADRs, this file and the publish gate. It writes `reviews/<pr>.md`: line 1 `verdict: pass` or `verdict: fail`, the reviewed sha, the raw output of each command with its `exit:` line. Steps and format: [docs/verify-agent.md](docs/verify-agent.md).
 3. The QA agent ([ADR 0017](docs/decisions/0017-qa-agent-called-by-the-verify-agent.md), B3b, [#13](https://github.com/MikeSherman/qbasic-nibbles-port/issues/13)) runs only for a PR that touches `src/sim`, `src/render`, `src/ui`, input, sound, the oracle patch or fixtures. It is another fresh run. It plays 2 to 3 new seeded games against fresh oracle frames and writes `reviews/<pr>-qa.md` (line 1 `qa: pass` or `qa: fail`). It needs the `oracle` job (B3). A QA fail makes the verdict `fail`.
 4. The CI job `verdict` ([`verdict.yml`](.github/workflows/verdict.yml)) fails when the review file is missing, is not `pass`, has no command run with an exit line, or names a sha that is not an ancestor of the head. From B3b it also fails when QA is needed and missing.
-5. A PR that falls behind `main` (and so every upper PR of a stack after the lower one merges) needs a merge of `main`. That merge changes files outside `reviews/`. The `verdict` job compares the PR's own change against the merge base, not the commit list, so a clean merge of `main` keeps a pass. An edit hidden in that merge does not. `tools/verdict.test.ts` has two cases for this: a clean merge (green) and a merge that hides an edit (red).
+5. A PR that falls behind `main` (and so every upper PR of a stack after the lower one merges) needs a merge of `main`, made by `gh pr update-branch <n>` (an API commit cannot be a merge). That merge changes files outside `reviews/`. The `verdict` job compares the PR's own change against the merge base, not the commit list, so a clean merge of `main` keeps a pass. An edit hidden in that merge does not. `tools/verdict.test.ts` has two cases for this: a clean merge (green) and a merge that hides an edit (red).
 6. Merge: see "Repo-only rules". An agent may squash-merge when every required check is green and `reviews/<pr>.md` says `verdict: pass` for the head, and never a PR on an owner-only path. The owner merges those.
 
 [docs/verify-agent.md](docs/verify-agent.md) holds the full steps and the review file format. `docs/qa-agent.md` (B3b) does not exist yet. A Dependabot PR has no review file, so its `verdict` stays red until the owner decides how it gets one (deferred until the first Dependabot PR opens).

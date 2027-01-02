@@ -95,7 +95,7 @@ scripts/publish-gate-check.sh
 | `reviews/` | One review file per PR |
 | `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md` | Licence, how to report a problem, how to contribute, what changed |
 | `docs/how-it-was-built.md` | Who decided what, which agents did what, what is not verified |
-| `scripts/` | The publish-gate check and the pre-push hook |
+| `scripts/` | The publish-gate check and the pre-push hook (the hook runs on a local `git push` only; CI runs the check on every PR) |
 | `NOTICE` | Credits and the Microsoft-file notice |
 
 ## Microsoft's files
