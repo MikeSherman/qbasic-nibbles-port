@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-31
-- Built: yes, build item B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)): the `verdict` job, `docs/verify-agent.md` and `reviews/`. It is not a required check yet, so the owner still reviews and merges every PR.
+- Built: yes, build item B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)): the `verdict` job, `docs/verify-agent.md` and `reviews/`. It is a required check in the `main` ruleset since 2027-01-02 ([#17](https://github.com/MikeSherman/qbasic-nibbles-port/issues/17)).
 
 ## Context
 
@@ -17,4 +17,4 @@ The job compares the PR's own change, not the commit list. A later commit may to
 ## Consequences
 
 - Good: An agent that did not write a change checks it before it merges, and the file `reviews/<pr>.md` records what was run.
-- Bad: A second agent costs credits and minutes on each PR. A forged or stale verdict is the main risk, so the job binds the verdict to the head sha. Planned, not live: see the status line.
+- Bad: A second agent costs credits and minutes on each PR. A forged or stale verdict is the main risk, so the job binds the verdict to the head sha.

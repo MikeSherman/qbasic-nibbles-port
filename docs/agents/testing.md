@@ -10,7 +10,7 @@ For AI coding agents. Part of [`AGENTS.md`](../../AGENTS.md). A repo may overrid
 
 ## Review before the PR
 
-- Before you open a PR, run a review pass and the tests. Use a second agent for the review where you can. Once the verify gate is built (B2), the verify agent does this and writes `reviews/<pr>.md` ([Verify cycle](../../AGENTS.md#verify-cycle-planned-not-live)).
+- Before you open a PR, run a review pass and the tests. Use a second agent for the review where you can. The verify agent does this and writes `reviews/<pr>.md` ([Verify cycle](../../AGENTS.md#verify-cycle)).
 
 ## Prove it on a real input
 
@@ -31,5 +31,5 @@ The test and static-check commands are in [`AGENTS.md`](../../AGENTS.md#setup-an
 
 - Unit and tool tests: `npm test` (vitest). Browser tests: `npm run build && npm run test:browser` (Playwright, three engines).
   CI runs them in the pinned Playwright image; a local run needs `npx playwright install chromium firefox webkit`.
-- The oracle layer needs the owner's `NIBBLES.BAS` and `QBASIC.EXE`. A clean clone runs everything except it. The oracle is not built yet (B3).
+- The oracle layer needs the owner's `NIBBLES.BAS` and `QBASIC.EXE`. A clean clone runs everything except it. The `oracle` job runs one probe program only until B3.
 - Gate rules: [parity gates](parity-gates.md). Code rules: [TypeScript conventions](typescript-conventions.md).

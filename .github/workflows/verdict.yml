@@ -2,7 +2,7 @@ name: Verdict
 
 # ADR 0010: a PR needs reviews/<pr>.md with `verdict: pass`, bound to the PR's own change (docs/verify-agent.md).
 # The trigger has no `branches:` filter, so a PR into a lower branch of a stack is checked too.
-# Red on a PR until its review file is added. Not a required check until the owner adds it to the ruleset.
+# Red on a PR until its review file is added. A required check in the main ruleset.
 on:
   pull_request:
 

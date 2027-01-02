@@ -21,11 +21,10 @@ Never stage, copy, print or upload `NIBBLES.BAS` or `QBASIC.EXE`
 
 ## Who merges
 
-- Until the `verdict` check exists ([ADR 0011](../../../docs/decisions/0011-agents-merge-after-a-pass.md)),
-  ask the owner before every merge. Hand over the exact `gh pr merge <n> --squash` command if they
-  prefer to run it.
-- After it exists, an agent may squash-merge a Dependabot PR only as `AGENTS.md` allows: every
-  required check green and `reviews/<pr>.md` says `verdict: pass` for that PR head.
+- The owner merges every Dependabot PR. A Dependabot PR has no review file, so `verdict` is red on it.
+  How it gets a verdict is not decided; the owner settles it when the first one opens
+  ([ADR 0011](../../../docs/decisions/0011-agents-merge-after-a-pass.md)). Until then the agent
+  prepares and checks each PR, and hands the owner the exact `gh pr merge <n> --squash` command.
 - A PR that touches CI always waits for the owner. That includes every `github-actions` bump and a
   `@playwright/test` bump (it changes the image pin in `.github/workflows/ci.yml`).
 - A Node version change (`.nvmrc`) waits for the owner.
@@ -35,8 +34,9 @@ Never stage, copy, print or upload `NIBBLES.BAS` or `QBASIC.EXE`
 1. `git fetch origin`. Work only in worktrees (step 4). Never switch the main checkout.
 2. `gh pr list -R MikeSherman/qbasic-nibbles-port --author "app/dependabot" --state open --json number,title,headRefOid,mergeStateStatus,files`
    Record each head sha. `gh pr checks <n>` must show the required checks green: `check`, `browser`,
-   `secrets-scan`, `publish-gate` (and `fixture-guard`, `oracle`, `verdict` once they are required; see
-   [CI](../../../docs/agents/ci.md#required-checks)).
+   `secrets-scan`, `publish-gate`, `fixture-guard`, `oracle` and `verdict`; see
+   [CI](../../../docs/agents/ci.md#required-checks). `oracle` is skipped for a Dependabot PR and shows as
+   passing, and `verdict` is red until the owner settles how it gets one.
 3. Per PR: package, from and to, level (patch, minor, major), direct or transitive (`npm ls <pkg>`),
    files touched (`gh pr diff <n> --name-only`). A GitHub Action bump touches only a workflow file.
 4. Write the result to a review note (a table). Tag each fact verified or assumed.

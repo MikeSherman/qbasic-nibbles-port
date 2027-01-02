@@ -1,10 +1,10 @@
 # Verify agent
 
-How a PR is checked by an agent that did not write it. Decision: [ADR 0010](decisions/0010-verify-agent-gate.md). Merge rule: [ADR 0011](decisions/0011-agents-merge-after-a-pass.md). QA agent (planned): [ADR 0017](decisions/0017-qa-agent-called-by-the-verify-agent.md).
+How a PR is checked by an agent that did not write it. Decision: [ADR 0010](decisions/0010-verify-agent-gate.md). Merge rule: [ADR 0011](decisions/0011-agents-merge-after-a-pass.md). QA agent (not built yet): [ADR 0017](decisions/0017-qa-agent-called-by-the-verify-agent.md).
 
 Any agent runner can be the verifier (Kiro, Claude Code, Codex CLI, a script). The repo holds the rules and the file format. The CI job `verdict` ([`.github/workflows/verdict.yml`](../.github/workflows/verdict.yml), [`tools/verdict.mjs`](../tools/verdict.mjs)) checks the file.
 
-Status: the job exists and is red on a PR until that PR has its review file. It is not a required check yet, so agent merge is not live ([Verify cycle](../AGENTS.md#verify-cycle-planned-not-live)).
+Status: the job is a required check in the `main` ruleset and is red on a PR until that PR has its review file. Agent merge has started ([Verify cycle](../AGENTS.md#verify-cycle)). The QA agent is not built yet. A Dependabot PR has no review file; how it gets a `verdict` is not decided, and the owner settles it when the first one opens.
 
 ## What the verify agent does
 
@@ -14,7 +14,7 @@ A fresh agent run. It did not write the branch and has no memory of the author's
 2. **Run the full checks itself.** The commands CI runs: `npm ci`, `npm run check`, `npm run build`, `npm run build && npm run test:browser` when the PR touches the page, and `scripts/publish-gate-check.sh`. Keep the raw output. Do not trust the author's "tests pass" or the CI log.
 3. **Run the real thing, as far as it exists.** Choose checks that fit the diff, and say which and why.
    - Once the game code exists: run the scripted seeded games against the committed fixtures, and open the built page in a real browser (Playwright, `127.0.0.1`) and take a screenshot.
-   - Real QBasic evidence comes only from the CI `oracle` job log ([ADR 0018](decisions/0018-real-oracle-in-ci-from-s3.md)). A verify agent has no access to the oracle bucket and never reads or copies `NIBBLES.BAS` or `QBASIC.EXE`. Until the `oracle` job exists (B3, [#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)), oracle steps go under "Not checked" and are not a fail.
+   - Real QBasic evidence comes only from the CI `oracle` job log ([ADR 0018](decisions/0018-real-oracle-in-ci-from-s3.md)). A verify agent has no access to the oracle bucket and never reads or copies `NIBBLES.BAS` or `QBASIC.EXE`. Until the `oracle` job has fixtures (B3, [#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)), oracle steps go under "Not checked" and are not a fail.
    - A PR that touches `src/sim`, `src/render`, `src/ui`, input, sound, the oracle patch or fixtures also needs the QA agent (below).
 4. **Review the diff** against, in this order: the ADRs in `docs/decisions/` (does the change break one, or need a new one); [`AGENTS.md`](../AGENTS.md) and [`docs/agents/`](agents/) (conventions, `Assisted-by` trailers, tests with the change, README and change log checked); the publish gate (secrets, private paths, chat or task labels, no copy of the Microsoft files, [ADR 0009](decisions/0009-source-and-assets.md)). Read the whole diff, not the file list. Grep added lines for key patterns, home paths and label words.
 5. **Write the review file** and stop. The verifier does not edit code, fix, push or merge. It reports.
@@ -103,7 +103,7 @@ The job does not judge the content of the review. It cannot prove who wrote the 
 
 ## Merge
 
-This agrees with [`AGENTS.md`](../AGENTS.md#repo-only-rules) and [ADR 0011](decisions/0011-agents-merge-after-a-pass.md). Agent merge starts when `verdict` is a required check in the `main` ruleset; the owner adds it after a dry run. Until then, ask the owner before you merge. Once it starts, an agent may squash-merge a PR when every required check is green and `reviews/<pr>.md` says `verdict: pass` for the PR head. A PR that touches game code also needs `qa: pass` (ADR 0017, planned). The repository rule has no code-owner review, so the owner-only path list below is a written rule.
+This agrees with [`AGENTS.md`](../AGENTS.md#repo-only-rules) and [ADR 0011](decisions/0011-agents-merge-after-a-pass.md). Agent merge has started: `verdict` is a required check in the `main` ruleset. An agent may squash-merge a PR when every required check is green and `reviews/<pr>.md` says `verdict: pass` for the PR head. A PR that touches game code also needs `qa: pass` (ADR 0017, not built yet). The repository rule has no code-owner review, so the owner-only path list below is a written rule.
 
 A `pass` is not permission by itself and does not replace:
 
@@ -111,7 +111,7 @@ A `pass` is not permission by itself and does not replace:
 - the first publish, and any PR on someone else's repo;
 - changes to the ruleset, CI or tool config.
 
-Paths that stay with the owner: CI and workflows (this includes `tools/verdict.mjs`, `tools/verdict-fixtures.mjs` and their test), the ruleset, this file and `docs/qa-agent.md` (planned), ADRs 0010, 0011, 0017 and 0018, and the licence. The verifier marks a change to any of them a `blocker` unless the owner's ruling is linked.
+Paths that stay with the owner: CI and workflows (this includes `tools/verdict.mjs`, `tools/verdict-fixtures.mjs` and their test), the ruleset, this file and `docs/qa-agent.md` (not written yet), ADRs 0010, 0011, 0017 and 0018, and the licence. The owner merges a PR on those paths. The verifier marks a change to any of them a `blocker` unless the owner's ruling is linked.
 
 ## What a pass can and cannot show
 
@@ -130,7 +130,7 @@ Cannot: that the code is right where no check looked; that the ADRs are wise; th
 | Cost | Keep PRs small. Skip the browser step for docs-only diffs and say so under "Not checked". |
 | False fail from a flaky command | One rerun, both outputs pasted. |
 | Gate weakened by a PR | The job runs the base copy of its script. The paths above are owner-only. |
-| Dependabot PRs | They have no review file, so `verdict` fails on them. No exemption exists. The owner decides how they get a verdict before `verdict` becomes required ([#17](https://github.com/MikeSherman/qbasic-nibbles-port/issues/17)). |
+| Dependabot PRs | They have no review file, so `verdict` fails on them. No exemption exists. How they get a verdict is not decided. The owner settles it when the first Dependabot PR opens. |
 
 ## Dry runs
 
