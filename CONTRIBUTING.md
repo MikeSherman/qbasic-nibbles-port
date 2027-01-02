@@ -30,7 +30,7 @@ Assign yourself to your issue or PR if you can. GitHub lets only people with acc
 
 Outside contributors do not need to sign commits. The owner's own commits are signed.
 
-A maintainer reruns the oracle on a fork PR: a fork gets no AWS access, so the `oracle` job (planned, build item B3) is skipped for it and counts as not passed ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md)). How PRs are verified and merged: [Verify cycle (planned, not live)](AGENTS.md#verify-cycle-planned-not-live).
+A maintainer reruns the oracle on a fork PR: a fork gets no AWS access, so the `oracle` job (planned, build item B3) is skipped for it. GitHub shows a skipped job as passing ([docs](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/using-conditions-to-control-job-execution)), so review a fork PR and rerun `oracle` from a branch of this repository before merge ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md)). How PRs are verified and merged: [Verify cycle (planned, not live)](AGENTS.md#verify-cycle-planned-not-live).
 
 ## Cutting a release
 

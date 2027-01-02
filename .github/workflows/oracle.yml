@@ -1,0 +1,81 @@
+name: Oracle
+
+# ADR 0018: the real QBasic in DOSBox-X, with NIBBLES.BAS and QBASIC.EXE read from a private bucket. Until the oracle
+# build item (B3, #6) lands, the job runs one probe program and checks the marker it writes.
+# The files are downloaded to the runner temp folder, checked against oracle/files.sha256, used and deleted. They are
+# never uploaded, cached or printed; tools/oracle-workflow.test.ts checks this file for that.
+# `pull_request` has no `branches:` filter on purpose: the role trusts the pull_request subject of this repository.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oracle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  oracle:
+    # A fork PR gets no OIDC token and no AWS, so the job is skipped for it. GitHub reports a skipped job as
+    # Success and does not block a merge on it, even when it is required (https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/using-conditions-to-control-job-execution).
+    # So the owner reviews a fork PR and reruns oracle from a same-repo branch before merging (ADR 0018).
+    # A Dependabot PR is skipped too: its runs get Dependabot secrets, not Actions secrets, so ORACLE_ROLE_ARN is empty
+    # ("Investigating failed workflow runs" in
+    # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions).
+    # The user.login test, not github.actor, keeps a rerun by a person skipped too.
+    if: >-
+      github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # the OIDC token for the AWS role; only this job has it
+    env:
+      ORACLE_ROLE_ARN: ${{ secrets.ORACLE_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The role secret must be set for a pull request from this repository
+        run: |
+          if [ -z "$ORACLE_ROLE_ARN" ]; then
+            echo "::error::repository secret ORACLE_ROLE_ARN is empty (docs/oracle-ci.md, step 3)"
+            exit 1
+          fi
+          # A secret is masked in the log already. Mask the account id in it too, wherever it shows up later.
+          echo "::add-mask::$ORACLE_ROLE_ARN"
+          echo "::add-mask::$(cut -d: -f5 <<<"$ORACLE_ROLE_ARN")"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.ORACLE_ROLE_ARN }}
+          aws-region: eu-west-2
+      - name: Download the two files and check their sha256
+        env:
+          ORACLE_DIR: ${{ runner.temp }}/oracle-files
+        run: |
+          set -euo pipefail
+          account=$(cut -d: -f5 <<<"$ORACLE_ROLE_ARN")
+          mkdir -p "$ORACLE_DIR"
+          for f in NIBBLES.BAS QBASIC.EXE; do
+            aws s3 cp --only-show-errors "s3://qbasic-nibbles-port-oracle-${account}/${f}" "$ORACLE_DIR/${f}"
+          done
+          (cd "$ORACLE_DIR" && sha256sum -c "$GITHUB_WORKSPACE/oracle/files.sha256")
+      - name: Build the image
+        run: docker build --platform linux/amd64 --tag oracle-probe oracle
+      - name: Run the probe in DOSBox-X
+        env:
+          ORACLE_DIR: ${{ runner.temp }}/oracle-files
+        # No AWS variables are passed into the container.
+        run: |
+          docker run --rm --platform linux/amd64 --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -v "$ORACLE_DIR:/work" \
+            oracle-probe /repo/oracle/run-probe.sh /work /repo
+      - name: Delete the files
+        if: always()
+        env:
+          ORACLE_DIR: ${{ runner.temp }}/oracle-files
+        run: rm -rf "$ORACLE_DIR"

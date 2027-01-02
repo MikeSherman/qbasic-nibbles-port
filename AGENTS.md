@@ -72,7 +72,7 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 | Code scanning finds no new alert | CodeQL, in the `main` ruleset |
 | PR only, squash only, linear history, branch up to date | The `main` ruleset |
 | The `verdict` job | `verdict` (`verdict.yml`): fails when `reviews/<pr>.md` is missing, is not `verdict: pass`, has no command run with an exit line, names a sha that is not an ancestor of the head, or the PR's own change differs from the reviewed one ([docs/verify-agent.md](docs/verify-agent.md), proven by `tools/verdict.test.ts` in `check`). Built in B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)). Not required yet: red on a PR until its review file is added |
-| The `oracle` job | Planned: `oracle` B3 ([#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)). Not required yet |
+| The `oracle` job | `oracle` (`oracle.yml`): fails when the repository secret `ORACLE_ROLE_ARN` is empty on a same-repo PR, the role cannot be assumed, a downloaded Microsoft file does not match `oracle/files.sha256`, or the probe marker is missing; skipped on a fork PR. `tools/oracle-workflow.test.ts` (in `check`) fails when the workflow uploads, caches or prints the files. Fixtures come with B3 ([#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)). Built, not required yet ([docs/oracle-ci.md](docs/oracle-ci.md)) |
 | A stack is merged lower PR first, and never into a lower branch | Nothing. A written rule ([stacked PRs](docs/agents/git-workflow.md#stacked-prs)). The `main` ruleset covers `main` only, and a second ruleset for all branches is not planned |
 | Owner-only paths (below) are not merged by an agent | Nothing. A written rule. The ruleset has no code-owner review. Revisit at B2 |
 | Issues and PRs are assigned to whoever opens them | Nothing for items made with `gh`. Dependabot PRs keep GitHub's default: no assignee, opened by `dependabot[bot]` |
@@ -84,9 +84,10 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 
 ## Repo-only rules
 
-- The Microsoft files `NIBBLES.BAS` and `QBASIC.EXE` may sit untracked in the repo root, copied there by the owner. A clean clone does not have them. Never stage, commit, copy, upload,
-  cache or print them, and never paste their content into a file, an issue, a PR or a log
-  ([ADR 0009](docs/decisions/0009-source-and-assets.md)). Stage only named paths: no `git add -A`, no `git add .`.
+- The Microsoft files `NIBBLES.BAS` and `QBASIC.EXE` may sit untracked in the repo root, copied there by the owner. A clean clone does not have them. They never go into git, an issue, a PR, a log or
+  a CI artifact or cache, and their content is never pasted or printed. The one place they may be uploaded is the
+  private oracle bucket ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md)), and reading them from the
+  bucket into the `oracle` job is the only other use ([ADR 0009](docs/decisions/0009-source-and-assets.md)). Stage only named paths: no `git add -A`, no `git add .`.
   What turns red: `tools/microsoft-files.test.ts`.
 - Agent merge ([ADR 0011](docs/decisions/0011-agents-merge-after-a-pass.md)). Agent merge starts when `verdict` is a required check in the `main` ruleset (the owner adds it after B2 is proven). Until then, ask the owner before you merge. Once it starts, an agent may squash-merge a PR when every required check is green and the verify-agent file `reviews/<pr>.md` says `verdict: pass` for the PR head. These paths stay with the owner: CI and workflows (this includes `.github/workflows/verdict.yml`, `tools/verdict.mjs`, `tools/verdict-fixtures.mjs` and `tools/verdict.test.ts`), the ruleset, `docs/verify-agent.md`, `docs/qa-agent.md` (planned), ADRs 0010, 0011, 0017 and 0018, and the licence. Releases and signed tags stay the owner's.
 - Never update a fixture or hash to make a gate pass ([parity gates](docs/agents/parity-gates.md)).
