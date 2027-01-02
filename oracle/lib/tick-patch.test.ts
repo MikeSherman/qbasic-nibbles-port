@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { calibrationProbe, tickStill } from './tick-patch.mjs';
+import { calibrationProbe, hangProgram, smokeRun, tickStill } from './tick-patch.mjs';
 
 // The patches name the line and the text they expect there (ADR 0009) and stop on anything else.
 // The real source is the owner's file and is never in git, so the tests on it are skipped in a clean clone.
@@ -10,6 +10,7 @@ describe('patches refuse a source that is not the expected one', () => {
   const other = Array.from({ length: 721 }, () => 'REM other');
   it('tickStill', () => expect(() => tickStill(other, {})).toThrow(/expected/));
   it('calibrationProbe', () => expect(() => calibrationProbe(other)).toThrow(/expected/));
+  it('smokeRun', () => expect(() => smokeRun(other)).toThrow(/expected/));
 });
 
 describe.skipIf(!real)('on the real source', () => {
@@ -58,4 +59,25 @@ describe.skipIf(!real)('on the real source', () => {
     expect(text).toMatch(/^\s*Intro\s*$/m);
     expect(text).not.toMatch(/POKE &H1C/);
   });
+
+  it('tickStill with dump appends the text screen and cursor at every tick and at the level screen, and without dump writes none', () => {
+    const on = changed(tickStill(lines(), { dump: true })).join('\n');
+    expect(on.match(/OPEN "DUMP\.BIN" FOR BINARY/g)).toHaveLength(2); // the tick read and the "Push Space" wait
+    expect(on).toMatch(/DEF SEG = &HB800/);
+    expect(on).toMatch(/PEEK\(&H51\)/); // cursor row
+    expect(changed(tickStill(lines())).join('\n')).not.toMatch(/DUMP\.BIN/);
+  });
+
+  it('smokeRun keeps the calibration, the delay loop, the clock seed and the PLAY lines', () => {
+    const before = lines();
+    const text = changed(smokeRun(lines())).join('\n');
+    expect(text).toMatch(/RANDOMIZE TIMER/);
+    expect(text).toMatch(/FOR a# = 1 TO curSpeed/i);
+    expect(text).toMatch(/startTime# = TIMER/);
+    expect(text).toMatch(/POKE &H1C, &H30/); // menu answers from the BIOS key buffer
+    expect(text).toMatch(/DUMP\.BIN/);
+    expect(changed(smokeRun(lines())).filter((l) => /^\s*PLAY\s/i.test(l))).toHaveLength(before.filter((l) => /^\s*PLAY\s/i.test(l)).length);
+  });
 });
+
+it('hangProgram never ends', () => expect(hangProgram().toString('latin1')).toBe('WHILE -1: WEND\r\n'));

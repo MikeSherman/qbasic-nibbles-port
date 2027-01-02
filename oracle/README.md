@@ -13,6 +13,10 @@ depend on any other project and has no game rules in it, so it can be reused for
 | `files.sha256` | sha256 of the two Microsoft files. The job checks the download against it |
 | `lib/tick-patch.mjs` | Two patched copies of the source: `tickStill` (fixed seed and menu answers, no delay loop, each tick held for a number of video frames) and `calibrationProbe` (the speed calibration as it is, its error number written to a file). Tests: `lib/tick-patch.test.ts` |
 | `lib/stable-frames.mjs` | Reads `ffmpeg -f framemd5` output and finds the runs of equal frames. Tests: `lib/stable-frames.test.ts` |
+| `run-oracle.mjs` | The oracle tool: runs a named scenario, the smoke run or the kill test, and writes the text screen and cursor of every tick. Commands below |
+| `lib/dosbox-run.mjs` | One DOSBox-X run on this host or in the image, with the kill inside the container and a cap of 2 crashes per batch |
+| `lib/text-dump.mjs` | Reads `DUMP.BIN`: one 4004-byte record per tick, 2000 (character, attribute) pairs, then cursor row, column, shape start and end. Tests: `lib/text-dump.test.ts` |
+| `lib/scenarios.mjs` | The scenario names and their key scripts. #20 and #21 use these names. Tests: `lib/scenarios.test.ts` |
 | `run-spike.mjs` | Runs either copy in DOSBox-X, on this host or in the oracle image (`--docker`), and prints hashes and counts only |
 
 How the files reach CI is in [docs/oracle-ci.md](../docs/oracle-ci.md). The tick-still check and the conf probe are below. The full runner, the key script, the B800 text dump and the fixtures come in later
@@ -79,3 +83,23 @@ With the keys in the BIOS key buffer instead, the loop starts at the same point 
 node oracle/run-spike.mjs cal --out /tmp/cal-30000 --runs 40 --cycles "fixed 30000" --limit 60 --docker nibbles-oracle --keys "enter 1 enter 9 0 enter y enter c enter"
 node oracle/run-spike.mjs cal --out /tmp/cal-10000 --runs 40 --cycles "fixed 10000" --limit 60 --docker nibbles-oracle --keys "enter 1 enter 9 0 enter y enter c enter"
 ```
+
+## The oracle tool: text screen and cursor per tick
+
+`run-oracle.mjs` runs the `tickStill` copy with `dump` on. Once per tick, and once at the "Level 1, Push Space" screen, the copy appends one record to `DUMP.BIN`: the 80x25 text screen read from B800:0000 and the cursor from the BIOS data area (0040:0050 to 0061). The record layout is in `lib/text-dump.mjs`. The tool writes `cells.sha256` (one hash per record) and `screens.txt` (the characters as text, for reading) next to it. Two runs are equal when their hash lists are equal.
+
+No `AUTOTYPE`: the menu answers and the tick keys are in the patched copy (the menu answers go through the BIOS key buffer in `smoke`). The host clock plays no part.
+
+```sh
+docker build --platform linux/amd64 -t nibbles-oracle oracle
+node oracle/run-oracle.mjs list
+node oracle/run-oracle.mjs scenario turn-up-left --out /tmp/o/tul --runs 3 --limit 120 --docker nibbles-oracle
+node oracle/run-oracle.mjs smoke --out /tmp/o/smoke --limit 240 --docker nibbles-oracle
+node oracle/run-oracle.mjs hang --out /tmp/o/hang --docker nibbles-oracle --kill 15
+```
+
+- `scenario NAME` runs the named key script N times and checks that all runs give the same record hashes. Exit 0 when they do.
+- `smoke` runs the game with its own calibration (lines 217-220), delay loop and clock seed, at cycles `fixed 10000`. Only the intro, the menu answers, the "Push Space" wait and the exit are patched. It passes when the game reaches the playfield and dumps the screens.
+- `hang` runs a program that never ends with DOSBox-X's own limit set far away, so only the `timeout -s KILL` inside the container can stop it. It passes when the run ends at the kill time, with exit 137 and no container left over.
+- Every `docker run` uses `--init` and a container name. After the run the tool checks that no container of that name is left, and removes it if one is.
+- A batch stops after 2 emulator crashes.
