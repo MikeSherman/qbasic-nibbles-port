@@ -22,8 +22,10 @@ in real QBasic and checks the line it writes. The image holds no Node yet.
 Set the repository secret `ORACLE_ROLE_ARN` to the `CiRoleArn` output of the stack. It is a secret, not a variable, because GitHub masks a secret in the job log and prints a variable as it is. The ARN holds the AWS account id, which stays out of the repository and the log:
 
 ```sh
-gh secret set ORACLE_ROLE_ARN --repo MikeSherman/qbasic-nibbles-port --body arn:aws:iam::<account-id>:role/qbasic-nibbles-port-ci-oracle
+gh secret set ORACLE_ROLE_ARN --repo MikeSherman/qbasic-nibbles-port
 ```
+
+`gh` asks for the value. Paste `arn:aws:iam::<account-id>:role/qbasic-nibbles-port-ci-oracle` with the real account id. Do not pass it with `--body`: that keeps it in the shell history.
 
 The job fails on a pull request from this repository while the secret is empty. It masks the ARN and the account id before anything else runs, and the workflow test fails if the ARN could be printed.
 
@@ -63,8 +65,9 @@ A hash of a public file is safe to commit. The job fails when a downloaded file 
 
 ## What to know
 
-- Fork PRs get no OIDC token and no AWS, so `oracle` is skipped for them. GitHub counts a skipped required check as
-  passing, so a fork PR always needs the owner's review and a rerun by a maintainer before merge.
+- Fork PRs get no OIDC token and no AWS, so `oracle` is skipped for them. GitHub reports a skipped job as Success and
+  does not block a merge on it, even when it is required ([GitHub docs](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/using-conditions-to-control-job-execution)). The owner reviews a fork PR and reruns `oracle` from a branch of this repository before merge.
+- A Dependabot PR gets Dependabot secrets, not Actions secrets ([GitHub docs](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions)), so `ORACLE_ROLE_ARN` would be empty. The job is skipped for it (`if:` tests `user.login != 'dependabot[bot]'`), and the skip shows as passing, like a fork's. The owner decides whether a bump needs an oracle run and, if so, pushes the same change on a branch of this repository.
 - Anyone who can push a branch to this repository can change the workflow and copy the files out before merge. The test
   catches the obvious ways, not all. The files are also public online. This risk is accepted in ADR 0018.
 - If the repository is moved to another owner or the subject setting changes, read the new prefix with `gh api repos/MikeSherman/qbasic-nibbles-port/actions/oidc/customization/sub` and update the stack with `GitHubSubjectPrefix=<prefix>`.

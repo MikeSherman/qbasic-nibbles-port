@@ -24,7 +24,7 @@ history; a way to get Microsoft's files out of the oracle job.
 The CI job `oracle` downloads `NIBBLES.BAS` and `QBASIC.EXE` from a private bucket through a
 GitHub OIDC role that can only read those two keys, runs a probe program in DOSBox-X (the fixtures follow in build item B3, [#6](https://github.com/MikeSherman/qbasic-nibbles-port/issues/6)), and deletes the files. It never uploads them
 as artifacts, caches or logs, and `tools/oracle-workflow.test.ts` checks the workflow for that ([docs/oracle-ci.md](docs/oracle-ci.md)). The bucket blocks public access, uses encryption and versioning, and the role can read only those two keys. Anyone with write access to this repository can trigger the job; forks cannot. Fork PRs get no OIDC token, so the job is
-skipped for them, and a skipped `oracle` counts as not passed until a maintainer reruns it.
+skipped for them. GitHub shows a skipped job as passing and does not block a merge on it, even when it is required ([docs](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/using-conditions-to-control-job-execution)), so the owner reviews a fork PR and reruns `oracle` from a branch of this repository before merge. A Dependabot PR gets no Actions secrets, so `oracle` is skipped for it in the same way.
 
 Accepted risk: the job runs before merge, so a malicious PR from a branch of this repository could copy the files
 out. Merge review does not protect them. The files are also public online. The copyright risk is the owner's

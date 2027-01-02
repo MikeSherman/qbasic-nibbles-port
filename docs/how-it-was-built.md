@@ -10,7 +10,7 @@ Until then, agents ask the owner before they merge. The owner signs commits and 
 The owner accepted each decision record (0002 to 0020) and the defaults of the plan review on 2026-12-31 and
 2027-01-01. Rulings made on 2027-01-01 that shaped the records:
 
-- The real oracle runs on every PR from a private S3 bucket, and the owner accepted the risk that a PR from this repo
+- The real oracle runs for each PR from this repository (not fork or Dependabot PRs), reading from a private S3 bucket, and the owner accepted the risk that a PR from this repo
   could copy the files out ([ADR 0018](decisions/0018-real-oracle-in-ci-from-s3.md)).
 - The extensive CI stays.
 - Option C for parity: cells are compared on every tick, the cursor position is compared and its blink is not, and

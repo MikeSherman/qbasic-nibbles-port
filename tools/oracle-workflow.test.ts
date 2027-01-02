@@ -40,6 +40,8 @@ describe('findWorkflowProblems', () => {
     ['the role ARN read from a variable', real.replaceAll('secrets.ORACLE_ROLE_ARN', 'vars.ORACLE_ROLE_ARN'), /ORACLE_ROLE_ARN/],
     ['the role ARN not masked', real.replaceAll('add-mask::', 'x::'), /mask/],
     ['the role ARN echoed', withStep('echo "role is $ORACLE_ROLE_ARN"'), /echo/],
+    ['a job that also runs for Dependabot', real.replace(/\s+&& github\.event\.pull_request\.user\.login != 'dependabot\[bot\]'/, ''), /Dependabot/],
+    ['a job that also runs for a fork', real.replace(' == github.repository', ' != \'\''), /fork/],
     ['docker push', withStep('docker push oracle-probe'), /registry/],
     ['pull_request_target', real.replace('  pull_request:\n', '  pull_request_target:\n'), /pull_request_target/],
     ['a second id-token line', real.concat('\n  other:\n    permissions:\n      id-token: write\n'), /id-token/],

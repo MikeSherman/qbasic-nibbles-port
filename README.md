@@ -33,7 +33,7 @@ Release 0.1.0 is done when every line here holds. Each line names the check that
 - Other QBasic versions or other copies of the game. "Every copy found" is the widest claim made.
 - Anything that needs Microsoft's files on a clean clone. The fixture layer runs without them. The oracle layer needs
   the Microsoft files: the owner's local copies, and a private S3 bucket for CI ([ADR 0018](docs/decisions/0018-real-oracle-in-ci-from-s3.md), [docs/oracle-ci.md](docs/oracle-ci.md)). Until B3, the `oracle` job runs one probe program only.
-- A fork PR gets no oracle run, and a skipped `oracle` counts as not passed until a maintainer reruns it.
+- A fork PR gets no oracle run. GitHub shows the skipped `oracle` as passing ([docs](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/using-conditions-to-control-job-execution)), so the owner reviews a fork PR and reruns `oracle` from a branch of this repository before merge. A Dependabot PR gets no Actions secrets, so `oracle` is skipped for it in the same way.
 - The first commit is not from a PR: it was pushed straight to `main`, before the ruleset existed.
 
 ## How changes are checked

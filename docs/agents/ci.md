@@ -28,8 +28,9 @@ on a dry run. Until `verdict` is required, agents do not merge ([Verify cycle](.
 
 The ruleset covers the default branch only. A PR into another branch (the lower branch of a stack) has no required check there. Its workflows still run, so keep `pull_request` without a `branches:` filter in every workflow, `verdict` and `oracle` included. The `oracle` role's trust policy matches the `pull_request` subject of this repository and names no base branch. No second ruleset for all branches is planned.
 
-A fork PR gets no AWS access, so `oracle` is skipped for it, and a skipped `oracle` counts as not passed until a
-maintainer reruns it ([ADR 0018](../decisions/0018-real-oracle-in-ci-from-s3.md)). QA needs `oracle` (ADR 0017).
+A fork PR gets no AWS access, so `oracle` is skipped for it. GitHub shows a skipped job as passing and does not block a merge on it, even when it
+is required ([docs](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/using-conditions-to-control-job-execution)). The owner reviews a fork PR and reruns `oracle` from a branch of this repository before
+merge ([ADR 0018](../decisions/0018-real-oracle-in-ci-from-s3.md)). QA needs `oracle` (ADR 0017).
 
 | Job | Workflow | Runs |
 |---|---|---|
@@ -43,4 +44,4 @@ maintainer reruns it ([ADR 0018](../decisions/0018-real-oracle-in-ci-from-s3.md)
 | `CodeQL` | default setup in GitHub | Code scanning (required by the ruleset) |
 | `Scorecard` | `scorecard.yml` | Supply-chain score. Not required |
 | `Release` | `release.yml` | Checks a bare semver tag, attests, opens a draft release. Not required. It has not run yet |
-| Dependabot | `.github/dependabot.yml` | Weekly update PRs for npm and GitHub Actions. They run the same checks |
+| Dependabot | `.github/dependabot.yml` | Weekly update PRs for npm and GitHub Actions. They run the same checks, except `oracle`: Dependabot runs get no Actions secrets, so `oracle` is skipped and shows as passing, like a fork PR ([docs](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions)). The owner decides whether a bump needs an oracle run and, if so, pushes the same change on a branch of this repository |
