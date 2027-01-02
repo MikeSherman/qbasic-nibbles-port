@@ -63,11 +63,12 @@ function runOnce(n) {
   const args = ['-conf', 'run.conf', '-set', 'midi mididevice=none', '-fastlaunch', '-nolog', '-exit', '-time-limit', a.limit];
   const started = Date.now();
   // --init: xvfb-run waits for a signal from Xvfb and hangs when it is PID 1 in the container.
+  // The time limit runs inside the container: killing the docker client would leave a hung container running.
   const r = a.docker
-    ? spawnSync('docker', ['run', '--rm', '--init', '--platform', 'linux/amd64', '-v', `${work}:/work`, '-w', '/work', a.docker, 'xvfb-run', '-a', 'dosbox-x', ...args], { stdio: 'ignore', timeout: (Number(a.limit) + 120) * 1000, killSignal: 'SIGKILL' })
+    ? spawnSync('docker', ['run', '--rm', '--init', '--platform', 'linux/amd64', '-v', `${work}:/work`, '-w', '/work', a.docker, 'timeout', '-s', 'KILL', String(Number(a.limit) + 60), 'xvfb-run', '-a', 'dosbox-x', ...args], { stdio: 'ignore' })
     : spawnSync('dosbox-x', args, { cwd: work, stdio: 'ignore', timeout: (Number(a.limit) + 30) * 1000, killSignal: 'SIGKILL' });
   console.log(`run ${n}: emulator exit ${r.status ?? r.signal} after ${((Date.now() - started) / 1000).toFixed(1)} s`);
-  // a crash is a signal other than our own timeout kill; docker reports the emulator's crash as exit 139
+  // a crash is a signal other than our own timeout kill; docker reports a crash as 139 and the timeout kill as 137
   if ((r.signal && r.signal !== 'SIGKILL') || r.status === 139) {
     crashes++;
     if (crashes >= MAX_CRASHES) {

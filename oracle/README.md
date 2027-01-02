@@ -42,6 +42,7 @@ What to know:
 - `ffmpeg -f framemd5` also hashes the audio stream. The runner passes `-an` and the parser keeps stream 0 only.
 - The hold length in frames may differ by one between hosts. Compare the hashes of the held frames, not their lengths.
 - `xvfb-run` hangs when it is PID 1 in a container, so `docker run` needs `--init`. The `oracle` job runs it from a script, so it is not PID 1 there.
+- Some runs in the image hang past DOSBox-X's own time limit. Killing the `docker` client leaves the container running: 11 were left during the conf probe and may have slowed the later runs. The runner now puts the time limit inside the container (`timeout -s KILL`).
 
 ## DOSBox-X AUTOTYPE crashes on macOS
 
