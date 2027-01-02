@@ -31,7 +31,7 @@ Agents run these before every PR. Node is the version in `.nvmrc`.
 
 - Every PR has an issue. Work on a branch. Squash merge. Never push to the default branch.
 - Test first. Prove the change on a real input before you call it done.
-- Every commit is signed. Never commit unsigned.
+- Every commit is signed. Agents commit through the GitHub API (`gh api graphql`, `createCommitOnBranch`), so GitHub signs it, and check `.commit.verification.verified` is `true` ([git workflow](docs/agents/git-workflow.md#signed-commits-and-tags)). Never commit unsigned.
 - CI is the merge gate. Merge only on green.
 - Check the README and the change log in every PR. Update them or say "unchanged".
 - Run `scripts/publish-gate-check.sh` before every push. CI runs it too. The pre-push hook runs it after `scripts/install-hooks.sh`.
@@ -68,7 +68,7 @@ Each rule below names the check that enforces it. "Nothing" means no check exist
 | No copy of `NIBBLES.BAS` or `QBASIC.EXE` in git | `tools/microsoft-files.test.ts` (in `check`), `.gitignore` |
 | Sim and render code is deterministic | ESLint bans, proven by `tools/lint-determinism.test.ts` (in `check`). No code in `src/sim` or `src/render` yet |
 | Playwright image tag equals `@playwright/test` | `e2e/check-image-pin.mjs` (first step of `browser`) |
-| Commits on `main` and tags are signed | The `main` and `release tags` rulesets reject unsigned ones. Commits on a PR branch are not checked (GitHub signs the squash merge, [ADR 0013](docs/decisions/0013-signing.md)) |
+| Commits on `main` and tags are signed | The `main` and `release tags` rulesets reject unsigned ones. Commits on a PR branch are not checked by a ruleset. Agents make them through the GitHub API, which signs them, and read `verification.verified` after each one. Nothing turns red if an agent skips that check. GitHub also signs the squash merge ([ADR 0013](docs/decisions/0013-signing.md)) |
 | Code scanning finds no new alert | CodeQL, in the `main` ruleset |
 | PR only, squash only, linear history, branch up to date | The `main` ruleset |
 | The `verdict` job | `verdict` (`verdict.yml`): fails when `reviews/<pr>.md` is missing, is not `verdict: pass`, has no command run with an exit line, names a sha that is not an ancestor of the head, or the PR's own change differs from the reviewed one ([docs/verify-agent.md](docs/verify-agent.md), proven by `tools/verdict.test.ts` in `check`). Built in B2 ([#5](https://github.com/MikeSherman/qbasic-nibbles-port/issues/5)). Required in the `main` ruleset ([#17](https://github.com/MikeSherman/qbasic-nibbles-port/issues/17)): red on a PR until its review file is added |

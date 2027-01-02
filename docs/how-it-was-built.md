@@ -28,7 +28,7 @@ model is not named. A trailer id is the model selected, not proof of the model t
 
 How the set-up commit (build item B0) was checked: one agent wrote it. A second agent checked it from a clean clone and
 first rejected the hand-over, because the test run had 1 failed test (`tools/microsoft-files.test.ts`) while the
-hand-over said all passed. The hand-over was redone. The owner then signed and pushed the commit. There is no `reviews/` file for it: that folder does not exist yet, and the
+hand-over said all passed. The hand-over was redone. The owner then signed and pushed the commit (this was before agents committed through the GitHub API). There is no `reviews/` file for it: that folder does not exist yet, and the
 record of this check is this paragraph.
 
 ## Method

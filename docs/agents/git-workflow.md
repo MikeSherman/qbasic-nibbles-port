@@ -89,22 +89,24 @@ docs(readme): refresh the install steps (#137) (#138)
 
 ## Commits
 
-- Write the message to a file. Commit with `git commit -F <file>`.
-- Do not chain a commit and a push in one command.
+- Write the message to a file. Make the commit through the API (see "Signed commits and tags"), with the file as the message. Local `git commit` is for a local check only and is never pushed.
 - Add an `Assisted-by: <tool>:<model-id>` trailer (or `<tool>:auto` when the tool picked the model) to a commit an AI tool wrote or mostly shaped. Never guess the id. Do not rewrite pushed commits to add it.
 - Put the same trailer as the last line of the PR body, so the squash merge keeps it.
 - When you edit an issue or PR body with `gh`, pass it from a file, then read it back to check the line breaks survived.
 
 ## Signed commits and tags
 
-- The owner signs commits and tags with the owner's key. An agent does not hold the key: it stages the files, writes the commit message to a file, and hands over the exact commit and push commands. Never commit unsigned. Never turn signing off, for one command or in the repo config ([ADR 0013](../decisions/0013-signing.md)).
+- An agent holds no signing key. It makes each commit through the GitHub API, which signs it with GitHub's key: `gh api graphql` with the `createCommitOnBranch` mutation (file contents base64, `expectedHeadOid` set to the branch head, the message as `headline` and `body`). Create the branch first with `gh api repos/MikeSherman/qbasic-nibbles-port/git/refs`. Then `git fetch origin` and point the local branch at the new commit (`git merge --ff-only origin/<branch>`).
+- After every such commit, read it: `gh api repos/MikeSherman/qbasic-nibbles-port/commits/<sha> --jq .commit.verification`. `verified` must be `true`. If it is not, stop, report blocked with the raw output, and change nothing else.
+- The API commit is also the push. The owner does not sign or push agent commits. Stop and ask the owner only when the change needs a CI change (an owner-only path) or the way forward is unclear.
+- The owner signs release tags (see Releases). Never commit unsigned. Never turn signing off, for one command or in the repo config ([ADR 0013](../decisions/0013-signing.md)).
 - GitHub signs the squash merge. The `main` ruleset rejects an unsigned commit on `main`.
 - Outside contributors do not need to sign.
-- If signing fails (for example the passphrase prompt cannot show), stop. Keep the work staged. Commit nothing. Report blocked and ask the owner to unlock the key in a real terminal. Do not retry in a loop.
+- If the API refuses the commit or does not mark it Verified, stop. Report blocked with the raw output. Do not retry in a loop, do not push an unsigned commit, and do not turn signing off.
 
 ## Push
 
-- Name the remote and the branch: `git push origin <branch>`. Never a bare `git push`.
+- A commit made through the API is already on the remote branch. Do not also run `git push`. Never a bare `git push`.
 - No force-push. No rewrite of pushed history. Both need the owner's OK first.
 
 ## Who merges
@@ -117,7 +119,7 @@ docs(readme): refresh the install steps (#137) (#138)
 
 ## Releases
 
-The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents prepare it and hand over the tag commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
+The owner cuts a release. The steps, including the release workflow and the detached signature, are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Agents prepare it, commit through the API, and hand over the tag commands. Do not add an auto-release bot. A release is a signed commit and a signed tag that the owner confirms by hand.
 
 1. Stamp the change log in a normal signed PR: `[Unreleased]` becomes `[X.Y.Z] - date`. Leave a fresh empty `[Unreleased]`. Update the compare links. Merge it.
 2. Make a signed annotated tag on the merge commit: `git tag -s X.Y.Z`. Use the tag style the repo already uses (with or without a `v`).
